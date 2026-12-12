@@ -165,6 +165,10 @@ export class Engine {
             patch.options = parsed.options;
           }
           if (parsed.question && ask.kind === "APPROVAL") patch.question = `${parsed.question} ${ask.question}`.trim();
+          // A dialog whose report carries only a status label (pi's ask_user_question reports
+          // "Waiting for your answer", never the question text): the screen has the real question
+          // line above the options, so take it instead of the label.
+          if (parsed.question && ask.kind === "QUESTION" && parsed.question !== ask.question) patch.question = parsed.question;
         } else if (parsed.options.length) {
           patch.options = parsed.options; patch.source = "screen"; patch.confidence = 0.7;
           patch.kind = parsed.options.some((o) => /^yes\b/i.test(o.label)) && parsed.options.some((o) => /^no\b/i.test(o.label)) ? "APPROVAL" : "DECISION";
