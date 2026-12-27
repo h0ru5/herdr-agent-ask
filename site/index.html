@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asks for Herdr: one inbox for Claude Code, Codex and OpenCode questions</title>
+<meta name="description" content="Asks collects the questions and permission requests your Claude Code, Codex and OpenCode agents raise in Herdr, even ones written as plain text, and turns each into a card you can answer from one side panel.">
+<link rel="canonical" href="https://asksforherdr.dev/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='147 137 960 960'%3E%3Cpath fill='%23d98600' fill-rule='evenodd' d='M385 360 C393 283 481 220 556 237 Q507 275 487 319 Q432 324 385 360 Z M479 364 C381 372 267 477 226 559 C183 644 232 696 324 708 Q371 714 382 721 C301 822 385 956 498 936 C557 1035 693 1048 775 963 L881 1023 Q904 1034 901 1008 L885 924 C960 895 997 822 979 746 C1084 671 1052 516 930 473 C970 293 801 166 637 220 C563 244 519 303 520 349 C521 391 562 403 572 384 C630 280 835 277 838 439 C840 512 797 547 750 570 C716 586 707 597 700 618 C690 653 625 653 627 604 C629 545 680 529 717 508 C784 470 753 389 691 394 C658 396 636 416 618 434 C577 475 479 442 479 364 Z M386 475 L432 509 Q447 522 432 536 L386 571 C368 584 352 559 368 547 L400 523 L368 499 C352 487 368 462 386 475 Z M470 517 H517 A15 15 0 0 1 517 547 H470 A15 15 0 0 1 470 517 Z M704 703 A40 40 0 1 1 624 703 A40 40 0 1 1 704 703 Z'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b0e13" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#eef0f3" media="(prefers-color-scheme: light)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Asks for Herdr. Many agents, one inbox.">
+<meta property="og:description" content="Asks collects the questions and permission requests your Claude Code, Codex and OpenCode agents raise in Herdr, even ones written as plain text, and turns each into a card you can answer from one side panel.">
+<meta property="og:url" content="https://asksforherdr.dev/">
+<meta property="og:image" content="https://raw.githubusercontent.com/sachin-philip/herdr-agent-ask/main/docs/preview-0.5.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Asks for Herdr", "description": "Asks collects the questions and permission requests your Claude Code, Codex and OpenCode agents raise in Herdr, even ones written as plain text, and turns each into a card you can answer from one side panel.", "url": "https://asksforherdr.dev/", "applicationCategory": "DeveloperApplication", "softwareRequirements": "Herdr Desktop 0.1.19 or later", "softwareVersion": "0.5.0", "license": "https://opensource.org/licenses/MIT", "downloadUrl": "https://github.com/sachin-philip/herdr-agent-ask", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does Asks ever answer for me?", "acceptedAnswer": {"@type": "Answer", "text": "No. A card is answered when you pick an option or type a reply. There is one optional command, asks.accept, that takes the recommended option; it has no shortcut unless you give it one."}}, {"@type": "Question", "name": "Which agents does it work with?", "acceptedAnswer": {"@type": "Answer", "text": "Claude Code, Codex and OpenCode 2, mixed freely in one space. Asks keeps watching while the panel is closed, and the button shows how many are waiting here and elsewhere."}}, {"@type": "Question", "name": "How does it find a question written as plain text?", "acceptedAnswer": {"@type": "Answer", "text": "When an agent finishes a turn, Asks looks for a question in its last message and asks a small model whether the agent really needs a reply. That filters out rhetorical questions and offers like “let me know”."}}, {"@type": "Question", "name": "Does that cost me tokens?", "acceptedAnswer": {"@type": "Answer", "text": "It can. The check runs through a CLI you already signed in to, Claude Code first, then Codex, then OpenCode, so it counts toward that account’s usage. Set \"classify\": \"off\" in ~/.config/herdr-app/asks.json and Asks makes no model calls; dialogs and menus are still recognized."}}, {"@type": "Question", "name": "What if I already answered in the terminal?", "acceptedAnswer": {"@type": "Answer", "text": "The card closes. Before sending anything, Asks checks that the original dialog is still open."}}, {"@type": "Question", "name": "Where do my answers go?", "acceptedAnswer": {"@type": "Answer", "text": "Back to the agent that asked, and into a Markdown log per space at ~/.config/herdr-app/decisions/{space}.md. You can move the log or turn it off."}}, {"@type": "Question", "name": "What do I need to run it?", "acceptedAnswer": {"@type": "Answer", "text": "Herdr Desktop 0.1.19 or later. Asks runs in the desktop app only. The terminal installer needs Node.js 18 or later."}}, {"@type": "Question", "name": "How do I remove it?", "acceptedAnswer": {"@type": "Answer", "text": "Run node install.mjs --uninstall from the cloned repository. Your original layout was never changed, so it is still there."}}]}]</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Figtree:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Idea: everything starts scattered and ends answerable. Hero herd on canvas, then a sticky scene where raw terminal output becomes cards. Day and night. */
+:root {
+  /* Day: cool paper, ink type, a deeper amber so "one" still carries. */
+  --bg: #eef0f3; --ink: #12151a; --soft: #353c47; --muted: #5c6573; --line: #cfd5de; --edge: #aab3c0;
+  --one: #d98600; --on-one: #1c1300; --claude: #cf5f33; --codex: #4f5fe0; --open: #1f9274; --panel: #ffffff;
+  --q-bg: #fbe9bd; --q-ink: #7a5200; --a-bg: #fbd5d1; --a-ink: #9b2c22; --d-bg: #d5e4fb; --d-ink: #1f4f96;
+  --display: "Big Shoulders Display", Impact, "Arial Narrow", sans-serif;
+  --body: Figtree, "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b0e13; --ink: #eceae4; --soft: #c3c8d1; --muted: #8b93a1; --line: #222834; --edge: #3a4252;
+    --one: #f4b740; --on-one: #191203; --claude: #e8825a; --codex: #7c8cff; --open: #9fd8c4; --panel: #121722;
+    --q-bg: #4c3b12; --q-ink: #ffd98a; --a-bg: #53231f; --a-ink: #ffb3ad; --d-bg: #1f365c; --d-ink: #a9cbff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+    --bg: #0b0e13; --ink: #eceae4; --soft: #c3c8d1; --muted: #8b93a1; --line: #222834; --edge: #3a4252;
+    --one: #f4b740; --on-one: #191203; --claude: #e8825a; --codex: #7c8cff; --open: #9fd8c4; --panel: #121722;
+    --q-bg: #4c3b12; --q-ink: #ffd98a; --a-bg: #53231f; --a-ink: #ffb3ad; --d-bg: #1f365c; --d-ink: #a9cbff;
+    color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); transition: background .4s, color .4s; font-family: var(--body); font-size: 17px; line-height: 1.55; overflow-x: hidden; }
+img { max-width: 100%; display: block; }
+a { color: inherit; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { text-wrap: balance; }
+button { font: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--one); outline-offset: 3px; }
+.in { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+code, pre { font-family: var(--mono); }
+
+/* nav */
+.nav { position: relative; z-index: 3; display: flex; align-items: center; gap: 22px; padding: 18px 0; font: 600 13.5px var(--body); letter-spacing: .08em; text-transform: uppercase; flex-wrap: wrap; }
+.nav .sp { flex: 1; }
+.nav a { text-decoration: none; color: var(--muted); }
+.nav a:hover { color: var(--ink); }
+.theme { background: transparent; color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--edge); padding: 7px 12px; font: 600 12.5px var(--body); letter-spacing: .08em; text-transform: uppercase; }
+.theme:hover { box-shadow: inset 0 0 0 2px var(--ink); }
+.nav .brand { color: var(--ink); display: flex; align-items: center; gap: 9px; }
+
+/* hero */
+.hero { position: relative; min-height: 640px; }
+#herd { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hero .copy { position: relative; z-index: 2; padding: 56px 0 72px; max-width: 620px; pointer-events: none; }
+.hero .copy > * { pointer-events: auto; }
+.state { font: 500 13.5px var(--mono); color: var(--muted); display: flex; align-items: center; gap: 10px; min-height: 22px; }
+.state i { width: 8px; height: 8px; border-radius: 50%; background: var(--claude); display: inline-block; transition: background .5s; }
+.state.calm i { background: var(--one); }
+h1 { font: 900 clamp(68px, 12.5vw, 168px)/0.85 var(--display); text-transform: uppercase; letter-spacing: -0.01em; margin: 14px 0 22px; }
+h1 em { font-style: normal; color: var(--one); }
+.sub { font-size: 20px; color: var(--soft); max-width: 44ch; }
+.cta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 28px; align-items: center; }
+.go { display: inline-block; background: var(--one); color: var(--on-one); font: 600 14.5px var(--body); text-transform: uppercase; letter-spacing: .08em; padding: 14px 22px; text-decoration: none; border: 0; }
+.go.alt { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--edge); }
+.go.alt:hover { box-shadow: inset 0 0 0 2px var(--ink); }
+.works { margin-top: 22px; font-size: 14.5px; color: var(--muted); }
+.works b { font-weight: 600; }
+.works .c1 { color: var(--claude); } .works .c2 { color: var(--codex); } .works .c3 { color: var(--open); }
+
+/* ticker */
+.ticker { border-block: 1px solid var(--line); overflow: hidden; white-space: nowrap; font: 500 13.5px var(--mono); color: var(--muted); padding: 11px 0; }
+.ticker div { display: inline-block; animation: slide 46s linear infinite; }
+.ticker span { margin-right: 44px; } .ticker b { font-weight: 500; }
+@keyframes slide { to { transform: translateX(-50%); } }
+
+/* find: raw terminal output on the left becomes an answerable card on the right */
+.tall { height: 260vh; position: relative; }
+.stick { position: sticky; top: 0; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 24px 0; }
+.kicker { font: 600 13px var(--mono); color: var(--one); letter-spacing: .1em; text-transform: uppercase; min-height: 20px; }
+h2 { font: 900 clamp(38px, 6vw, 76px)/0.92 var(--display); text-transform: uppercase; margin: 8px 0 8px; }
+.lead { color: var(--muted); max-width: 60ch; }
+.finds { margin-top: 22px; display: grid; gap: 12px; }
+.find { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(40px, 12%) minmax(0, 1fr); align-items: center; }
+.raw { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 26px 14px 12px; font: 500 12.5px/1.55 var(--mono); color: var(--soft); white-space: pre-wrap; transform: translate(var(--x), var(--y)) rotate(var(--r)); transition: transform .9s cubic-bezier(.2, .8, .2, 1), border-color .6s; }
+.raw::before { content: attr(data-from); position: absolute; top: 7px; left: 14px; font-size: 11px; color: var(--muted); letter-spacing: .04em; }
+.raw::after { content: attr(data-kind); position: absolute; top: 7px; right: 14px; font-size: 11px; color: var(--muted); opacity: 0; transition: opacity .5s; }
+.raw span { transition: opacity .6s; }
+.raw mark { background: none; color: inherit; border-radius: 3px; transition: background .5s, color .5s, box-shadow .5s; }
+.s1 .raw { transform: none; }
+.s2 .raw span { opacity: .28; }
+.s2 .raw mark { background: color-mix(in srgb, var(--one) 22%, transparent); color: var(--ink); box-shadow: 0 0 0 2px color-mix(in srgb, var(--one) 22%, transparent); }
+.s2 .raw::after { opacity: 1; }
+.wire { width: 100%; height: 40px; display: block; overflow: visible; }
+.wire path { fill: none; stroke-width: 1.8; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .8s ease; }
+.s2 .wire path { stroke-dashoffset: 0; }
+.ask { background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 12px; opacity: .08; transform: translateX(26px) scale(.97); transition: opacity .6s, transform .7s cubic-bezier(.2, .8, .2, 1); }
+.s3 .ask { opacity: 1; transform: none; }
+.ask .who { font: 500 12px var(--mono); color: var(--muted); display: flex; gap: 8px; align-items: center; }
+.ask .who i { width: 9px; height: 9px; border-radius: 2px; }
+.ask p { font-weight: 600; margin: 7px 0 8px; font-size: 15.5px; }
+.ask .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.ask { pointer-events: none; } .s3 .ask { pointer-events: auto; }
+.ask .opt { background: transparent; color: inherit; font-size: 13.5px; border: 1px solid var(--line); border-radius: 7px; padding: 5px 9px; display: flex; gap: 7px; align-items: center; opacity: 0; transform: translateY(6px); transition: opacity .45s, transform .45s; }
+.ask .opt b { font: 500 11px var(--mono); color: var(--muted); }
+.ask .opt em { font-style: normal; font-size: 11.5px; color: var(--one); }
+.s3 .ask .opt { opacity: 1; transform: none; }
+.s3 .ask .opt:nth-child(1) { transition-delay: .25s; } .s3 .ask .opt:nth-child(2) { transition-delay: .4s; } .s3 .ask .opt:nth-child(3) { transition-delay: .55s; }
+.tag { font: 600 10px var(--mono); letter-spacing: .05em; padding: 2px 6px; border-radius: 3px; flex: none; }
+.tag.q { background: var(--q-bg); color: var(--q-ink); } .tag.a { background: var(--a-bg); color: var(--a-ink); } .tag.d { background: var(--d-bg); color: var(--d-ink); }
+.steps { margin-top: 18px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; font: 500 12.5px var(--mono); color: var(--muted); }
+.steps span { border-top: 2px solid var(--line); padding-top: 7px; transition: border-color .4s, color .4s; }
+.steps span.on { border-color: var(--one); color: var(--ink); }
+
+/* sections */
+section.block { padding: 84px 0 0; }
+.head { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 16px; align-items: baseline; border-top: 2px solid var(--ink); padding-top: 14px; margin-bottom: 26px; }
+.head .n { font: 900 52px/0.9 var(--display); color: var(--one); }
+.head h2 { margin: 0; font-size: clamp(34px, 5vw, 60px); }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 28px; }
+.cols h3 { font: 600 14px var(--body); text-transform: uppercase; letter-spacing: .09em; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.cols h3 i { width: 10px; height: 10px; border-radius: 2px; }
+.cols p { color: var(--soft); }
+.cols small { display: block; margin-top: 8px; color: var(--muted); font: 500 13px var(--mono); }
+
+/* pile: messy fragments that line up */
+.pile { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.frag { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font: 500 13px/1.5 var(--mono); color: var(--soft); transform: translate(var(--x), var(--y)) rotate(var(--r)); transition: transform 1.1s cubic-bezier(.2, .8, .2, 1), border-color 1.1s; transition-delay: var(--d); }
+.frag b { color: var(--ink); font-weight: 600; display: block; margin-bottom: 3px; }
+.frag.hl { border-color: var(--one); }
+.pile.tidy .frag { transform: none; }
+.pull { font: 900 clamp(30px, 4.4vw, 54px)/0.98 var(--display); text-transform: uppercase; max-width: 16ch; }
+.pull em { font-style: normal; color: var(--one); }
+
+.shots figure { margin: 0; }
+.shots img { border: 1px solid var(--line); border-radius: 6px; transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+.shots figure:hover img { transform: translateY(-6px); }
+.shots figcaption { margin-top: 10px; color: var(--muted); font-size: 15px; }
+.shots figcaption b { color: var(--ink); font: 600 13.5px var(--mono); }
+pre { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px; font-size: 13.5px; line-height: 1.65; overflow-x: auto; color: var(--soft); }
+pre .c { color: var(--muted); }
+.rise { opacity: 1; transform: none; transition: opacity .7s, transform .7s cubic-bezier(.2, .8, .2, 1); }
+.js .rise.wait { opacity: .001; transform: translateY(22px); }
+footer { margin-top: 96px; border-top: 2px solid var(--ink); padding: 18px 0 48px; font: 500 14px var(--body); display: flex; gap: 20px; flex-wrap: wrap; color: var(--muted); }
+footer a { text-decoration: none; } footer a:hover { color: var(--ink); }
+
+@media (max-width: 760px) {
+  .hero .copy { padding-top: 300px; }
+  .find { grid-template-columns: minmax(0, 1fr); gap: 6px; } .wire { display: none; } .raw { font-size: 11.5px; } .ask { transform: translateY(10px); }
+  .tall { height: auto; } .stick { position: static; min-height: 0; padding: 56px 0 0; }
+  .head { grid-template-columns: 52px minmax(0, 1fr); } .head .n { font-size: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker div { animation: none; }
+  .frag, .rise, .shots img { transition: none; }
+  .tall { height: auto; } .stick { position: static; min-height: 0; padding: 72px 0 0; }
+}
+
+/* answering in the find scene */
+.ask .opt:hover, .ask .opt.picked { border-color: var(--one); }
+.ask .opt.picked { background: color-mix(in srgb, var(--one) 18%, transparent); }
+.find.done .ask .opt:not(.picked) { opacity: .35; pointer-events: none; }
+.ask .sent { display: none; margin-top: 9px; font: 600 12px var(--mono); color: var(--one); }
+.find.done .sent { display: block; } .find.done .ask { border-color: var(--one); }
+.find.done .wire path { stroke: var(--one) !important; stroke-dasharray: .06 .04; animation: back 1.2s linear infinite; }
+@keyframes back { from { stroke-dashoffset: 0; } to { stroke-dashoffset: .2; } }
+.raw .reply { color: var(--one); font-weight: 600; }
+.find.done .raw { border-color: var(--one); }
+.try { font: 500 13px var(--mono); color: var(--muted); margin-top: 12px; opacity: 0; transition: opacity .5s; }
+.try.on { opacity: 1; }
+html { scroll-behavior: smooth; } [id] { scroll-margin-top: 16px; }
+a.brand { text-decoration: none; }
+
+/* layout viewer */
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.tabs button { background: transparent; color: var(--muted); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: 10px 16px; font: 600 13.5px var(--body); letter-spacing: .08em; text-transform: uppercase; }
+.tabs button code { font: 500 12.5px var(--mono); text-transform: none; letter-spacing: 0; margin-left: 8px; opacity: .8; }
+.tabs button[aria-pressed="true"] { color: var(--on-one); background: var(--one); box-shadow: none; }
+.frame { border: 1px solid var(--edge); border-radius: 10px; overflow: hidden; background: #0d1117; box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .55); }
+.frame .bar { display: flex; align-items: center; gap: 7px; padding: 10px 12px; background: #161b22; font: 500 12px var(--mono); color: #8b93a1; }
+.frame .bar i { width: 10px; height: 10px; border-radius: 50%; background: #3a4252; } .frame .bar span { margin-left: 8px; }
+.stage { position: relative; aspect-ratio: 1700 / 1027; }
+.stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.015); transition: opacity .5s, transform .7s cubic-bezier(.2, .8, .2, 1); }
+.stage img.on { opacity: 1; transform: none; }
+.vcap { margin-top: 14px; color: var(--soft); max-width: 70ch; min-height: 3.2em; }
+
+/* install */
+.code { position: relative; }
+.code button { position: absolute; top: 8px; right: 8px; background: var(--bg); color: var(--ink); border: 1px solid var(--edge); border-radius: 5px; padding: 4px 10px; font: 600 11.5px var(--mono); }
+.code button:hover { border-color: var(--ink); }
+.code pre { padding-top: 40px; white-space: pre-wrap; word-break: break-word; }
+.need { margin-top: 18px; color: var(--muted); font-size: 15px; }
+.faq code, .need code { font-family: var(--mono); font-size: .88em; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+
+/* faq */
+.faq details { border-top: 1px solid var(--line); } .faq details:last-child { border-bottom: 1px solid var(--line); }
+.faq summary { list-style: none; cursor: pointer; padding: 16px 40px 16px 0; font-weight: 600; font-size: 19px; position: relative; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; position: absolute; right: 6px; top: 8px; font: 700 30px var(--display); color: var(--one); transition: transform .3s; }
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq details p { color: var(--soft); max-width: 68ch; padding: 0 0 18px; }
+
+/* closing band */
+.end { margin-top: 96px; display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 36px; align-items: center; border-top: 2px solid var(--ink); padding-top: 40px; }
+.end svg { width: 100%; height: auto; aspect-ratio: 1; color: var(--ink); transition: transform .6s cubic-bezier(.2, .8, .2, 1), color .4s; }
+.end:hover svg { transform: rotate(-6deg) scale(1.04); color: var(--one); }
+.end h2 { font-size: clamp(48px, 8vw, 110px); line-height: .86; }
+.end h2 em { font-style: normal; color: var(--one); }
+.end p { color: var(--soft); max-width: 46ch; margin-top: 10px; font-size: 19px; }
+footer { margin-top: 56px !important; }
+@media (max-width: 760px) {
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .end { grid-template-columns: minmax(0, 1fr); } .end svg { max-width: 180px; }
+  .nav { gap: 14px; font-size: 12px; }
+  .tabs button code { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .find.done .wire path { animation: none; } .stage img, .end svg { transition: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ram" viewBox="147 137 960 960"><path id="ram-path" fill="currentColor" fill-rule="evenodd" d="M385 360 C393 283 481 220 556 237 Q507 275 487 319 Q432 324 385 360 Z M479 364 C381 372 267 477 226 559 C183 644 232 696 324 708 Q371 714 382 721 C301 822 385 956 498 936 C557 1035 693 1048 775 963 L881 1023 Q904 1034 901 1008 L885 924 C960 895 997 822 979 746 C1084 671 1052 516 930 473 C970 293 801 166 637 220 C563 244 519 303 520 349 C521 391 562 403 572 384 C630 280 835 277 838 439 C840 512 797 547 750 570 C716 586 707 597 700 618 C690 653 625 653 627 604 C629 545 680 529 717 508 C784 470 753 389 691 394 C658 396 636 416 618 434 C577 475 479 442 479 364 Z M386 475 L432 509 Q447 522 432 536 L386 571 C368 584 352 559 368 547 L400 523 L368 499 C352 487 368 462 386 475 Z M470 517 H517 A15 15 0 0 1 517 547 H470 A15 15 0 0 1 470 517 Z M704 703 A40 40 0 1 1 624 703 A40 40 0 1 1 704 703 Z"/></symbol></svg>
+
+<header class="hero" id="hero">
+  <canvas id="herd" aria-hidden="true"></canvas>
+  <div class="in">
+    <nav class="nav" aria-label="Main"><a class="brand" href="#hero"><svg width="26" height="26" aria-hidden="true"><use href="#ram"/></svg>Asks for Herdr</a><span class="sp"></span><a href="#how">How it works</a><a href="#layouts">Layouts</a><a href="#install">Install</a><a href="#faq">FAQ</a><a href="https://github.com/sachin-philip/herdr-agent-ask" target="_blank" rel="noopener">GitHub</a><button class="theme" id="theme" aria-label="Switch between day and night">Day</button></nav>
+    <div class="copy">
+      <p class="state" id="state"><i></i><span id="state-text">61 questions loose in 9 terminals</span></p>
+      <h1>Many agents.<br><em>One</em> inbox.</h1>
+      <p class="sub">Your coding agents stop and ask things, each in its own terminal. Asks herds every question into one side panel in Herdr, and sends your answer back.</p>
+      <div class="cta"><a class="go" href="#install">Install</a><button class="go alt" id="toggle">Scatter them</button></div>
+      <p class="works">Works with <b class="c1">Claude Code</b>, <b class="c2">Codex</b> and <b class="c3">OpenCode</b>. Move your pointer through the herd.</p>
+    </div>
+  </div>
+</header>
+
+<div class="ticker" aria-hidden="true"><div id="tick"><span>claude code · webhooks <b>needs approval</b></span><span>codex · mobile tests <b>asked a question</b></span><span>opencode · search <b>wants a decision</b></span><span>claude code · receipts <b>asked a question</b></span><span>codex · deep links <b>is waiting</b></span><span>opencode · tokens <b>needs approval</b></span><span>claude code · deploy <b>wants a decision</b></span><span>claude code · webhooks <b>needs approval</b></span><span>codex · mobile tests <b>asked a question</b></span><span>opencode · search <b>wants a decision</b></span><span>claude code · receipts <b>asked a question</b></span><span>codex · deep links <b>is waiting</b></span><span>opencode · tokens <b>needs approval</b></span><span>claude code · deploy <b>wants a decision</b></span></div></div>
+
+<div class="tall" id="how">
+  <div class="stick">
+    <div class="in">
+      <p class="kicker" id="phase">Somewhere in three terminals, three agents are waiting</p>
+      <h2>It finds the question</h2>
+      <p class="lead">A dialog, a menu, or one sentence at the end of a long message. Asks reads what the agent wrote and turns it into a card you can answer.</p>
+      <div class="finds" id="finds">
+        <div class="find">
+          <div class="raw" data-from="claude code · webhooks" data-kind="a permission dialog" style="--x:-14px;--y:6px;--r:-2.4deg"><span> Bash command
+   </span><mark>pnpm db:migrate --env staging</mark><span>
+   Apply pending migrations
+
+ </span><mark>Do you want to proceed?</mark><span>
+ ❯ </span><mark>1. Yes</mark><span>
+   </span><mark>2. No</mark><b class="reply"></b></div>
+          <svg class="wire" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 20 C 35 4, 65 36, 100 20" style="stroke:var(--claude)"/></svg>
+          <div class="ask"><div class="who"><i style="background:var(--claude)"></i>Claude Code · Webhooks <b class="tag a">APPROVAL</b></div><p>Run pnpm db:migrate --env staging?</p><div class="opts"><button class="opt" type="button"><b>1</b>Yes</button><button class="opt" type="button"><b>2</b>No</button></div><div class="sent">Delivered to the terminal that asked</div></div>
+        </div>
+        <div class="find">
+          <div class="raw" data-from="opencode · search" data-kind="a menu" style="--x:18px;--y:-4px;--r:1.8deg"><span> ┃ </span><mark>How should we rank search results?</mark><span>
+ ┃ ○ </span><mark>Relevance first</mark><span> </span><mark>(Recommended)</mark><span>
+ ┃ ○ </span><mark>Newest first</mark><span>
+ ┃ ○ Type your own answer</span><b class="reply"></b></div>
+          <svg class="wire" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 20 C 35 36, 65 4, 100 20" style="stroke:var(--open)"/></svg>
+          <div class="ask"><div class="who"><i style="background:var(--open)"></i>OpenCode · Search <b class="tag d">DECISION</b></div><p>How should we rank search results?</p><div class="opts"><button class="opt" type="button"><b>1</b>Relevance first<em>recommends</em></button><button class="opt" type="button"><b>2</b>Newest first</button></div><div class="sent">Delivered to the terminal that asked</div></div>
+        </div>
+        <div class="find" data-send="text">
+          <div class="raw" data-from="codex · mobile tests" data-kind="plain text, no dialog" style="--x:-8px;--y:8px;--r:2.6deg"><span>• All three flows passed. Guest checkout took 1.2s and the saved address restored fine. One thing I did not cover is </span><mark>a slow connection</mark><span>: I can </span><mark>add a throttled run now</mark><span>, or </span><mark>leave it for the follow-up</mark><span>. </span><mark>Which do you prefer?</mark><b class="reply"></b></div>
+          <svg class="wire" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 20 C 35 4, 65 36, 100 20" style="stroke:var(--codex)"/></svg>
+          <div class="ask"><div class="who"><i style="background:var(--codex)"></i>Codex · Mobile tests <b class="tag q">QUESTION</b></div><p>Test checkout on a slow connection too?</p><div class="opts"><button class="opt" type="button"><b>1</b>Add a throttled run now</button><button class="opt" type="button"><b>2</b>Leave it for the follow-up</button></div><div class="sent">Delivered to the terminal that asked</div></div>
+        </div>
+      </div>
+      <div class="steps" id="steps"><span>1 · collect it from every terminal</span><span>2 · find the ask inside it</span><span>3 · make it a card you can answer</span><span>4 · send your answer back</span></div>
+      <p class="try" id="try">Try it: pick an answer on a card.</p>
+    </div>
+  </div>
+</div>
+
+<div class="in">
+  <section class="block" id="agents">
+    <div class="head"><span class="n">01</span><h2>It hears every kind of question</h2></div>
+    <div class="cols">
+      <div class="rise"><h3><i style="background:var(--claude)"></i>Claude Code</h3><p>Permission prompts, choices and questions in plain text.</p><small>read from status reports and the screen</small></div>
+      <div class="rise"><h3><i style="background:var(--codex)"></i>Codex</h3><p>The question at the end of a turn, with the answers it suggests.</p><small>your reply goes back as a message</small></div>
+      <div class="rise"><h3><i style="background:var(--open)"></i>OpenCode</h3><p>Forms, plain questions and permission requests, sub-agents' too.</p><small>through OpenCode's own API</small></div>
+    </div>
+  </section>
+
+  <section class="block" id="control">
+    <div class="head"><span class="n">02</span><h2>You decide. It delivers.</h2></div>
+    <div class="cols" style="align-items:start">
+      <p class="pull">Nothing is answered <em>without your click.</em></p>
+      <div style="grid-column: span 2; min-width: 0">
+        <div class="pile" id="pile">
+          <div class="frag hl" style="--x:-18px;--y:14px;--r:-5deg;--d:0s"><b>Checked before sending</b>If you already answered in the terminal, the card closes.</div>
+          <div class="frag" style="--x:22px;--y:-10px;--r:4deg;--d:.08s"><b>Retry when it fails</b>A reply that did not land turns the card red.</div>
+          <div class="frag" style="--x:-8px;--y:20px;--r:7deg;--d:.16s"><b>Written down</b>Each answer is saved as Markdown for its space.</div>
+          <div class="frag hl" style="--x:26px;--y:-4px;--r:-6deg;--d:.24s"><b>Your own accounts</b>Model calls use a CLI you already signed in to.</div>
+          <div class="frag" style="--x:-24px;--y:-16px;--r:3deg;--d:.32s"><b>Or no model at all</b>"classify": "off" stops them.</div>
+          <div class="frag" style="--x:12px;--y:12px;--r:-8deg;--d:.4s"><b>One shortcut</b>cmd-shift-a opens and closes the panel.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="layouts">
+    <div class="head"><span class="n">03</span><h2>Three layouts, one inbox</h2></div>
+    <div class="rise" id="viewer">
+      <div class="tabs">
+        <button type="button" aria-pressed="true">Sheet<code>asks</code></button>
+        <button type="button" aria-pressed="false">Terminals<code>asks-terminals</code></button>
+        <button type="button" aria-pressed="false">Classic<code>asks-classic</code></button>
+      </div>
+      <div class="frame">
+        <div class="bar"><i></i><i></i><i></i><span id="vname">Herdr · asks</span></div>
+        <div class="stage">
+          <img class="on" src="img/asks.jpg" alt="Sheet layout: waiting counts beside each space and the Asks panel next to two terminals">
+          <img src="img/asks-terminals.jpg" alt="Terminals layout: one bar above the terminals and the Asks panel on the right" loading="lazy">
+          <img src="img/asks-classic.jpg" alt="Classic layout: a separate tab bar, bordered panes and the Asks panel" loading="lazy">
+        </div>
+      </div>
+      <p class="vcap" id="vcap"></p>
+    </div>
+  </section>
+
+  <section class="block" id="install">
+    <div class="head"><span class="n">04</span><h2>Bring them in</h2></div>
+    <div class="cols">
+      <div class="rise"><h3>Ask an agent in Herdr</h3><div class="code"><button type="button">Copy</button><pre>Read ~/.config/herdr-app/AGENTS.md and install this layout from the Herdr gallery.
+https://herdr.dev/layouts/sachin-philip/herdr-agent-ask
+Follow RECIPE.md, merge the shortcuts into keys.json and switch to the asks layout.</pre></div></div>
+      <div class="rise"><h3>Or from the terminal</h3><div class="code"><button type="button">Copy</button><pre>git clone https://github.com/sachin-philip/herdr-agent-ask
+cd herdr-agent-ask
+node install.mjs</pre></div></div>
+    </div>
+    <p class="need">Needs Herdr Desktop 0.1.19 or later. Your current layout stays as it is: Asks is added to a copy. Then press <code>cmd-shift-a</code>. Free and MIT licensed.</p>
+  </section>
+
+  <section class="block faq" id="faq">
+    <div class="head"><span class="n">05</span><h2>Fair questions</h2></div>
+      <details open><summary>Does Asks ever answer for me?</summary><p>No. A card is answered when you pick an option or type a reply. There is one optional command, <code>asks.accept</code>, that takes the recommended option; it has no shortcut unless you give it one.</p></details>
+      <details><summary>Which agents does it work with?</summary><p>Claude Code, Codex and OpenCode 2, mixed freely in one space. Asks keeps watching while the panel is closed, and the button shows how many are waiting here and elsewhere.</p></details>
+      <details><summary>How does it find a question written as plain text?</summary><p>When an agent finishes a turn, Asks looks for a question in its last message and asks a small model whether the agent really needs a reply. That filters out rhetorical questions and offers like “let me know”.</p></details>
+      <details><summary>Does that cost me tokens?</summary><p>It can. The check runs through a CLI you already signed in to, Claude Code first, then Codex, then OpenCode, so it counts toward that account’s usage. Set <code>"classify": "off"</code> in <code>~/.config/herdr-app/asks.json</code> and Asks makes no model calls; dialogs and menus are still recognized.</p></details>
+      <details><summary>What if I already answered in the terminal?</summary><p>The card closes. Before sending anything, Asks checks that the original dialog is still open.</p></details>
+      <details><summary>Where do my answers go?</summary><p>Back to the agent that asked, and into a Markdown log per space at <code>~/.config/herdr-app/decisions/{space}.md</code>. You can move the log or turn it off.</p></details>
+      <details><summary>What do I need to run it?</summary><p>Herdr Desktop 0.1.19 or later. Asks runs in the desktop app only. The terminal installer needs Node.js 18 or later.</p></details>
+      <details><summary>How do I remove it?</summary><p>Run <code>node install.mjs --uninstall</code> from the cloned repository. Your original layout was never changed, so it is still there.</p></details>
+  </section>
+
+  <section class="end">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#ram"/></svg>
+    <div>
+      <h2>Stop checking<br><em>terminals.</em></h2>
+      <p>Let the questions come to you. Your own layout is left untouched.</p>
+      <div class="cta"><a class="go" href="#install">Install Asks</a><a class="go alt" href="https://github.com/sachin-philip/herdr-agent-ask" target="_blank" rel="noopener">Star on GitHub</a></div>
+    </div>
+  </section>
+
+  <footer><span style="color:var(--ink)">Asks for Herdr · MIT</span><a href="https://github.com/sachin-philip/herdr-agent-ask" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/sachin-philip/herdr-agent-ask/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a><a href="https://github.com/sachin-philip/herdr-agent-ask/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a><a href="https://herdr.dev/layouts/sachin-philip/herdr-agent-ask" target="_blank" rel="noopener">Herdr gallery</a></footer>
+</div>
+
+<script>
+document.documentElement.classList.add("js");
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let AGENT, INK;
+const paint = [];   // redraws for things that cache colours
+function readColours() { AGENT = [css("--claude"), css("--codex"), css("--open")]; INK = css("--ink"); for (const f of paint) f(); }
+readColours();
+const VAR = ["var(--claude)", "var(--codex)", "var(--open)"];
+(() => {
+  const root = document.documentElement, btn = document.getElementById("theme");
+  const dark = () => root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  const label = () => { btn.textContent = dark() ? "Day" : "Night"; };
+  btn.addEventListener("click", () => { root.dataset.theme = dark() ? "light" : "dark"; });
+  new MutationObserver(() => { readColours(); label(); }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { readColours(); label(); });
+  label();
+})();
+
+/* ---------- 1. The herd: loose question marks gather into the ram ---------- */
+(() => {
+  const cv = document.getElementById("herd"), hero = document.getElementById("hero"), g = cv.getContext("2d");
+  const stateEl = document.getElementById("state"), stateText = document.getElementById("state-text"), toggle = document.getElementById("toggle");
+  // Sample the logo's filled area once, as points in 0..1.
+  const S = 200, off = document.createElement("canvas"); off.width = off.height = S;
+  const og = off.getContext("2d");
+  og.setTransform(S / 960, 0, 0, S / 960, -147 * S / 960, -137 * S / 960);
+  og.fill(new Path2D(document.getElementById("ram-path").getAttribute("d")), "evenodd");
+  const px = og.getImageData(0, 0, S, S).data, shape = [];
+  for (let y = 0; y < S; y += 4) for (let x = 0; x < S; x += 4) if (px[(y * S + x) * 4 + 3] > 128) shape.push([x / S, y / S]);
+
+  let W = 0, H = 0, dpr = 1, herded = false, since = 0, mouse = null, raf = 0;
+  const parts = shape.map((s, i) => ({ s, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, ci: i % 3, q: i % 23 === 0, wait: Math.random() * 900, near: 0 }));
+
+  function size() {
+    dpr = Math.min(devicePixelRatio || 1, 2); W = hero.clientWidth; H = hero.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const narrow = W < 760, box = narrow ? Math.min(W - 80, 250) : Math.min(H - 150, W * 0.42, 520);
+    const left = narrow ? (W - box) / 2 : W - box - Math.max(24, (W - 1160) / 2 + 24), top = narrow ? 78 : (H - box) / 2 + 20;
+    for (const p of parts) { p.tx = left + p.s[0] * box; p.ty = top + p.s[1] * box; }
+  }
+  function scatter() { for (const p of parts) { p.x = Math.random() * W; p.y = Math.random() * H; p.vx = (Math.random() - .5) * 2; p.vy = (Math.random() - .5) * 2; } }
+  function label() {
+    stateEl.classList.toggle("calm", herded);
+    stateText.textContent = herded ? "Herded into 1 inbox" : "61 questions loose in 9 terminals";
+    toggle.textContent = herded ? "Scatter them" : "Herd them";
+  }
+  function setHerded(on) { herded = on; since = performance.now(); for (const p of parts) p.wait = Math.random() * 900; label(); }
+
+  function frame(now) {
+    g.clearRect(0, 0, W, H);
+    const t = now - since;
+    for (const p of parts) {
+      if (herded && t > p.wait) { p.vx = (p.vx + (p.tx - p.x) * 0.05) * 0.8; p.vy = (p.vy + (p.ty - p.y) * 0.05) * 0.8; }
+      else { p.vx = (p.vx + (Math.random() - .5) * 0.5) * 0.985; p.vy = (p.vy + (Math.random() - .5) * 0.5) * 0.985; }
+      if (mouse) { const dx = p.x - mouse.x, dy = p.y - mouse.y, d2 = dx * dx + dy * dy; if (d2 < 8100) { const d = Math.sqrt(d2) || 1, f = (90 - d) / 90 * 2.4; p.vx += dx / d * f; p.vy += dy / d * f; } }
+      p.x += p.vx; p.y += p.vy;
+      if (!herded) { if (p.x < 0 || p.x > W) p.vx *= -1; if (p.y < 0 || p.y > H) p.vy *= -1; p.x = Math.max(0, Math.min(W, p.x)); p.y = Math.max(0, Math.min(H, p.y)); }
+      const home = herded && Math.abs(p.x - p.tx) + Math.abs(p.y - p.ty) < 3;
+      p.near += ((home ? 1 : 0) - p.near) * 0.08;
+      if (p.q && p.near < 0.6) { g.globalAlpha = 0.9 * (1 - p.near); g.fillStyle = AGENT[p.ci]; g.font = "600 17px 'IBM Plex Mono', monospace"; g.fillText("?", p.x - 5, p.y + 6); }
+      g.globalAlpha = 0.35 + 0.65 * p.near; g.fillStyle = p.near > 0.5 ? INK : AGENT[p.ci];
+      g.fillRect(p.x - 1.2, p.y - 1.2, 2.4, 2.4);
+    }
+    g.globalAlpha = 1;
+    raf = requestAnimationFrame(frame);
+  }
+  function drawStill() { g.clearRect(0, 0, W, H); g.fillStyle = INK; for (const p of parts) g.fillRect(p.tx - 1.2, p.ty - 1.2, 2.4, 2.4); }
+
+  size(); scatter(); label();
+  paint.push(() => { if (still) drawStill(); });
+  addEventListener("resize", () => { size(); if (still) drawStill(); });
+  if (still) { herded = true; label(); drawStill(); toggle.hidden = true; return; }
+  hero.addEventListener("pointermove", (e) => { const r = cv.getBoundingClientRect(); mouse = { x: e.clientX - r.left, y: e.clientY - r.top }; });
+  hero.addEventListener("pointerleave", () => { mouse = null; });
+  toggle.addEventListener("click", () => setHerded(!herded));
+  setTimeout(() => setHerded(true), 1500);
+  new IntersectionObserver(([e]) => { cancelAnimationFrame(raf); if (e.isIntersecting) raf = requestAnimationFrame(frame); }).observe(hero);
+})();
+
+/* ---------- 2. Find: raw output lines up, the ask lights up, a card appears ---------- */
+(() => {
+  const tall = document.getElementById("how"), finds = document.getElementById("finds"), phase = document.getElementById("phase"), steps = [...document.getElementById("steps").children];
+  const TEXT = ["Somewhere in three terminals, three agents are waiting", "Collected: every terminal, every space", "Found: the ask, even in plain text", "Ready: one card each, with the answers to pick from"];
+  let answered = 0, at = 0;
+  const DONE = () => answered >= 3 ? "Answered: all three agents are working again" : `Answered: ${answered} of 3 sent back to its terminal`;
+  const tryEl = document.getElementById("try");
+  function set(n) {
+    at = n;
+    for (let k = 1; k <= 3; k++) finds.classList.toggle("s" + k, n >= k);
+    steps.forEach((el, i) => el.classList.toggle("on", i < 3 ? n > i : n >= 3 && answered > 0));
+    phase.textContent = n >= 3 && answered ? DONE() : TEXT[n];
+    tryEl.classList.toggle("on", n >= 3);
+  }
+  finds.addEventListener("click", (e) => {
+    const b = e.target.closest(".opt"), f = b && b.closest(".find");
+    if (!f || f.classList.contains("done")) return;
+    f.classList.add("done"); b.classList.add("picked"); answered++;
+    const num = b.querySelector("b").textContent, text = b.childNodes[1].textContent;
+    f.querySelector(".reply").textContent = f.dataset.send === "text" ? "\n\n› " + text : "\n ↵ sent " + num;
+    tryEl.textContent = answered >= 3 ? "That is the whole loop. No terminal was opened." : "Sent. The others are still waiting.";
+    set(at);
+  });
+  if (still) { set(3); return; }
+  let last = -1;
+  function check() {
+    const r = tall.getBoundingClientRect(), span = r.height - innerHeight, p = span <= 0 ? 1 : Math.max(0, Math.min(1, -r.top / span));
+    const n = p > 0.66 ? 3 : p > 0.38 ? 2 : p > 0.1 ? 1 : 0;
+    if (n !== last) { last = n; set(n); }
+  }
+  addEventListener("scroll", check, { passive: true }); addEventListener("resize", check); check();
+})();
+
+/* ---------- 3. Fragments line up, and blocks rise, when they come into view ---------- */
+(() => {
+  const pile = document.getElementById("pile"), rises = [...document.querySelectorAll(".rise")];
+  if (still || !("IntersectionObserver" in window)) { pile.classList.add("tidy"); return; }
+  new IntersectionObserver(([e], o) => { if (e.isIntersecting) { pile.classList.add("tidy"); o.disconnect(); } }, { threshold: 0.6 }).observe(pile);
+  const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.remove("wait"); io.unobserve(e.target); } }, { threshold: 0.2 });
+  rises.forEach((el, i) => { if (el.getBoundingClientRect().top > innerHeight) { el.classList.add("wait"); el.style.transitionDelay = (i % 3) * 0.09 + "s"; io.observe(el); } });
+})();
+
+/* ---------- 4. Layout viewer and copy buttons ---------- */
+(() => {
+  const V = [["asks", "Sheet is the default. A count beside each space shows who is waiting, and Asks opens next to Files and Changes."],
+             ["asks-terminals", "Terminals is one bar above your terminals. Open the panel when you need it and hide it to get the width back."],
+             ["asks-classic", "Classic keeps the original separate tab bar and bordered panes, for those who used 0.3.8 and earlier."]];
+  const tabs = [...document.querySelectorAll("#viewer .tabs button")], imgs = [...document.querySelectorAll("#viewer .stage img")];
+  const show = (k) => { tabs.forEach((t, i) => t.setAttribute("aria-pressed", i === k)); imgs.forEach((m, i) => m.classList.toggle("on", i === k)); document.getElementById("vname").textContent = "Herdr · " + V[k][0]; document.getElementById("vcap").textContent = V[k][1]; };
+  tabs.forEach((t, i) => t.addEventListener("click", () => show(i))); show(0);
+  for (const b of document.querySelectorAll(".code button")) b.addEventListener("click", async () => {
+    const text = b.nextElementSibling.textContent;
+    try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; }
+    catch { const r = document.createRange(); r.selectNodeContents(b.nextElementSibling); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); b.textContent = "Selected"; }
+    setTimeout(() => { b.textContent = "Copy"; }, 1600);
+  });
+})();
+</script>
+</body>
+</html>
