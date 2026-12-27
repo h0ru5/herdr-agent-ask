@@ -1,11 +1,16 @@
 // Herdr's tab bar (mods/tabs, 0.1.13) plus an "Asks" button beside Files and Changes, with a
 // count of decisions waiting in the shown space. This copy also runs the Asks engine: it is
 // always on screen, so asks are found, understood and toasted before the panel is opened.
+// In Herdr's new look (a layout with a `sheet`, 0.1.19 on) the bar is drawn by sheet.js, and in
+// a Terminals layout (the block has `props: { look: "terminals" }`) by terminals.js; the engine
+// and the commands here serve all of them.
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings, nextCommand, focused } from "herdr";
+import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings, nextCommand, focused, props } from "herdr";
 import { Engine } from "./engine.js";
 import { readState, loadConfig } from "./state.js";
+import { SheetBar } from "./sheet.js";
+import { TerminalsBar } from "./terminals.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -21,6 +26,9 @@ export default class Tabs extends View {
     this.pressed = null;
     this.panels = JSON.parse(localStorage.getItem("panels") ?? "{}");
     this.engine = new Engine();
+    // Made here, not on first draw: its scroll handle has to be created in init.
+    this.sheetBar = new SheetBar();
+    this.terminalsBar = new TerminalsBar();
     const config = (cx) => cx.spawn(async (cx) => { this.engine.config = await loadConfig(); this.engine._backend = undefined; this.engine._codex = undefined; cx.notify(); });
     config(cx);
     cx.timer.every(30000, config);
@@ -72,6 +80,12 @@ export default class Tabs extends View {
 
   render(cx) {
     this.engine.tick(cx);
+    if (find(layout(), "sheet")) return this.sheetBar.render(cx, this.engine.config?.label ?? "Asks");
+    if (props()?.look === "terminals") {
+      const root = layout();
+      this.syncPanel(spaces().find(p => p.active), find(root, "panel"), find(root, "panel-body"), ["asks"]);
+      return this.terminalsBar.render(cx, this.engine.config?.label ?? "Asks");
+    }
     const t = theme();
     const space = spaces().find(p => p.active);
     const shown = space?.tabs ?? [];

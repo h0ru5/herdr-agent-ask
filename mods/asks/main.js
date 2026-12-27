@@ -3,7 +3,7 @@
 // shared state and delivers answers with hc.
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { spaces, focused, run, theme, hc, exec, nextCommand, appHome } from "herdr";
+import { spaces, focused, run, theme, hc, exec, nextCommand, appHome, props } from "herdr";
 import { readState, update, stillAsking, stillIdle, liveTerminal, wizardOn, declinedOn, logAnswer, age, loadConfig } from "./state.js";
 
 // How long the panel waits for the agent to react to an answer. hc holds a paste or key
@@ -299,10 +299,18 @@ export default class Asks extends View {
     const today = done.filter((a) => a.state === "delivered" && now - a.answered_at < 86400000).length;
     const toggle = (id, label, on, fn) => div().id(id).h(20).px(7).flex_none().flex().items_center().rounded(5).text_size(11).cursor_pointer()
       .bg(on ? t.selected : t.background).text_color(on ? t.foreground : t.dim).hover((s) => s.text_color(t.foreground)).on_click((_e, cx) => { fn(); cx.notify(); }).child(label);
-    return v_flex().id("asks").size_full().min_h(0).rounded(10).overflow_hidden().bg(t.background).border_1().border_color(t.border).text_color(t.foreground).text_size(13)
-      .child(h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
-        .child(div().font_semibold().child(this.config?.label ?? "Asks"))
-        .child(div().flex_1().min_w(0).truncate().text_right().text_size(12).text_color(t.dim).child(this.all ? "All spaces" : space?.name ?? ""))
+    // `bare` (a prop the layout gives, as it does to Files and Changes in Herdr's new look): the
+    // panel sits inside the sheet, so it draws no card of its own and a shorter header.
+    // `card` ({ radius, background, border }) lets a layout match the card to its panes, as the
+    // Terminals layout does.
+    const bare = props()?.bare === true, card = props()?.card ?? {};
+    return v_flex().id("asks").size_full().min_h(0).overflow_hidden().text_color(t.foreground).text_size(13)
+      .when(!bare, (el) => el.rounded(card.radius ?? 10).bg(card.background ?? t.background).border_1().border_color(card.border ?? t.border))
+      .child(h_flex().h(bare ? 32 : 42).flex_none().px(14).gap(8).items_center()
+        .when(bare, (el) => el.text_size(12.5))
+        .when(!bare, (el) => el.border_b(1).border_color(t.border))
+        .child((bare ? div().font_medium() : div().font_semibold()).child(this.config?.label ?? "Asks"))
+        .child(div().flex_1().min_w(0).truncate().text_right().text_size(bare ? 12.5 : 12).text_color(t.dim).child(this.all ? "All spaces" : space?.name ?? ""))
         .child(toggle("asks-all", "All", this.all, () => { this.all = !this.all; localStorage.setItem("scope", this.all ? "all" : "space"); })))
       .child(div().px(14).py(7).flex_none().text_size(11.5).text_color(t.dim).child(`${pending.length} waiting · ${today} answered today`))
       .child(v_flex().id("asks-list").flex_1().min_h(0).overflow_y_scrollbar().px(8).pb(8).gap(8)

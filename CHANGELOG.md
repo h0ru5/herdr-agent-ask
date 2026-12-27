@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.0 · 2026-12-14
+
+- **Two layouts, one for each layout Herdr ships.** `asks` is now Herdr's main layout (0.1.19
+  on, where tab, header and program are one sheet) with the Asks button in its tab row, the
+  count of waiting asks on each space in its sidebar (also on the folded rail), and the panel
+  inside the sheet without a card of its own, like Files and Changes. `asks-terminals` is new:
+  Herdr's Terminals layout with an Asks button in its bar and the panel opening beside the
+  terminals. Both share the mods, the state, the settings and `cmd-shift-a`.
+- **One tab bar mod for every look.** `tabs-asks` draws the bar that fits the layout it is in,
+  so the engine and the `tabs-asks.toggle` / `tabs-asks.open` commands are the same everywhere.
+  The new sidebar is its own mod, `sheet-side-asks`.
+- **The earlier look** (separate tab bar and bordered panes) is no longer shipped as a layout.
+  A layout you already have keeps working, and the installer still patches one.
+- **Installer.** `node install.mjs` patches the main layout, Terminals or an earlier-look
+  layout, and `--layout <name> --as <name>` keeps a second one. It checks only the mods the
+  layout uses.
+- Needs the Herdr desktop app 0.1.19 or later (was 0.1.13), in either layout.
+
 ## 0.3.5 · 2026-11-13
 
 - **Delivery tests.** The panel's send path runs under `node --test` against a scripted hc

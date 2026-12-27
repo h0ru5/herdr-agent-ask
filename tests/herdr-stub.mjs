@@ -23,4 +23,5 @@ export const notify = (n) => { H.notices.push(n); };
 export const run = () => null;
 export const theme = () => ({});
 export const layout = () => ({});
+export const props = () => null;
 export const nextCommand = () => new Promise(() => {});

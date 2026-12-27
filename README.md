@@ -23,7 +23,7 @@ dialog, a message for a plain-text question. Each answer is appended to a decisi
 file per space under `~/.config/herdr-app/decisions/`, so you (or an agent you point at it)
 can read what was decided instead of asking again.
 
-**Version:** 0.3.5 (see `CHANGELOG.md`). Herdr desktop app only; the TUI plugin is planned (see `docs/PRD.md`).
+**Version:** 0.4.0 (see `CHANGELOG.md`). Herdr desktop app only; the TUI plugin is planned (see `docs/PRD.md`).
 
 ## What you get
 
@@ -102,27 +102,41 @@ Nothing is ever answered without you clicking it.
 ## Install
 
 **As a layout** (the gallery way): ask your agent to read `~/.config/herdr-app/AGENTS.md` and add
-the layout at `herdr.dev/layouts/sachin-philip/herdr-agent-ask`. It copies `layouts/asks.json`
-and the three mods, merges `keys.json`, and switches to the layout. `ctrl-shift-l` switches back.
+the layout at `herdr.dev/layouts/sachin-philip/herdr-agent-ask`. It copies the layouts and the
+mods, merges `keys.json`, and switches to the layout. `ctrl-shift-l` switches back.
+
+There are two layouts, one for each layout Herdr ships:
+
+- `asks` is Herdr's main layout (0.1.19 on: sidebar, and tab, header and program as one sheet)
+  with Asks added: the button in the tab row, the count on each space in the sidebar.
+- `asks-terminals` is Herdr's Terminals layout (one bar, then only terminals) with an Asks
+  button in the bar and the panel opening beside the terminals.
+
+Both use the same mods, state, settings and `cmd-shift-a`, so you can switch between them freely.
 
 **Keeping your own layout:**
 
-Needs the Herdr desktop app (0.1.13 or later) and Node 18+.
+Needs the Herdr desktop app (0.1.19 or later) and Node 18+.
 
 ```sh
 git clone https://github.com/sachin-philip/herdr-agent-ask
 node herdr-agent-ask/install.mjs
 ```
 
-The installer copies two mods into `~/.config/herdr-app/mods/`, clones your shown layout
+The installer copies the mods into `~/.config/herdr-app/mods/`, clones your shown layout
 as `asks` with the panel and button added, binds `cmd-shift-a` under `layout:asks`, runs
-`herdr-app check` on both mods and switches to the new layout. `cmd-shift-l` switches back;
-`node herdr-agent-ask/install.mjs --uninstall` removes everything.
+`herdr-app check` on the mods the layout uses and switches to the new layout. It works on
+the main layout, on Terminals and on layouts of Herdr's earlier look: it sees which tab bar and
+spaces list the layout has and swaps in the matching ones, and gives Terminals the side panel
+it lacks. `cmd-shift-l` switches back; `node herdr-agent-ask/install.mjs --uninstall` removes
+everything. To keep a second layout, name the source and the copy:
+`node herdr-agent-ask/install.mjs --layout terminals --as asks-terminals`.
 
 The repo is laid out the way the [Herdr gallery](https://herdr.dev/gallery/) expects a layout
-(`layouts/asks.json`, `mods/`, `RECIPE.md`, `preview.png`, a `keys.json` snippet at the
-root). The layout is Herdr's main layout with the tab bar and spaces list pointed at the two
-clones and the panel added, which is also exactly what the installer does to a clone of yours.
+(`layouts/asks.json` and `layouts/asks-terminals.json`, `mods/`, `RECIPE.md`, `preview.png`, a
+`keys.json` snippet at the root). Each is the shipped layout with the tab
+bar (and, in `asks`, the spaces list) pointed at the clones and the panel added, which is also exactly what the
+installer does to a clone of yours.
 
 Or ask an agent in a Herdr terminal:
 
@@ -178,10 +192,10 @@ Codex loads its own instructions). `trailing_questions: false` keeps it to dialo
 - `show_machine_names`: `false` leaves that name off too, for a flat list that never mentions
   machines. It changes nothing while the list is grouped.
 
-The installer puts three mods in place: `asks` (the panel), `tabs-asks` (the tab bar with the
-button and the detection engine) and `spaces-asks` (the spaces list with the per-space count).
-The last two are clones of Herdr's shipped mods with a few lines added; the layout `asks` points
-at them.
+The installer puts four mods in place: `asks` (the panel), `tabs-asks` (the tab bar with the
+button and the detection engine, for both looks), and the spaces list with the per-space count,
+which is `sheet-side-asks` in the current look and `spaces-asks` in the earlier one. The last
+three are clones of Herdr's shipped mods with a few lines added; the layouts point at them.
 - `debug`: append one line per detection step to `~/.config/herdr-app/asks.log`.
 - `toast`: Herdr already toasts "needs you" for a blocked agent; `true` adds a second toast
   with the question.
