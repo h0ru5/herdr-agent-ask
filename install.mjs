@@ -124,7 +124,7 @@ console.log(`Patched layouts/${AS}.json (${sheet ? "main look" : terminals ? "Te
 
 // 4. Keys: our section, carrying the source layout's keys along (e.g. herdr-marks' cmd-shift-m).
 const keys = readJson(keysFile, {});
-fs.copyFileSync(keysFile, `${keysFile}.before-asks-${new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14)}`);
+if (fs.existsSync(keysFile)) fs.copyFileSync(keysFile, `${keysFile}.before-asks-${new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14)}`);
 const section = { ...(keys[`layout:${source}`] ?? {}), ...(keys[`layout:${AS}`] ?? {}) };
 const taken = Object.entries(keys.global ?? {}).concat(Object.entries(section)).find(([k, v]) => k === KEY && v !== ACTION);
 if (taken) console.warn(`Not binding ${KEY}: it already runs ${taken[1]}. Add "${KEY}": "${ACTION}" under "layout:${AS}" yourself.`);

@@ -203,6 +203,14 @@ test("install keys: carries the source layout's keys, and leaves a taken cmd-shi
   assert.equal(taken.keys().global["cmd-shift-a"], "something.else");
 });
 
+test("install works in a home that has no keys.json yet", (t) => {
+  const app = appHome(t, { layouts: { main: herdrMain() } });
+  fs.rmSync(path.join(app.home, "keys.json"));
+  const r = app.install();
+  assert.equal(r.code, 0, r.out);
+  assert.deepEqual(app.keys(), { "layout:asks": { "cmd-shift-a": "tabs-asks.toggle" } });
+});
+
 test("uninstall of one layout keeps the mods while another Asks layout is installed", (t) => {
   const app = appHome(t, { layouts: { main: herdrMain(), terminals: herdrTerminals() } });
   app.install(["--layout", "main", "--as", "asks", "--no-switch"]);
