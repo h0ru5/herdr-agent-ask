@@ -1,6 +1,6 @@
 # Asks: every question your agents ask, in one Herdr panel
 
-![Asks panel](https://raw.githubusercontent.com/sachin-philip/herdr-agent-ask/8d6e2ec/preview.png)
+![Asks for Herdr. Many agents, one inbox. A Codex checkout question appears beside its terminal, alongside an OpenCode decision and a Claude Code approval from another space.](docs/preview-0.5.png)
 
 Every question your agents ask in a space, in one side panel. Run several agents and the
 questions pile up in different terminals: one stops at a permission dialog, one offers a menu
@@ -122,7 +122,11 @@ mods, merges `keys.json`, and switches to the layout. `ctrl-shift-l` switches ba
 
 ### Layouts
 
-There are three layouts. Pick the one that matches how you use Herdr:
+The same demo workspace in three layouts, each with a different theme. Select a screenshot to see it full size.
+
+| Sheet | Terminals | Classic |
+|---|---|---|
+| [![Sheet with per-space counts and the Asks tray beside two terminals](docs/asks.png)](docs/asks.png) | [![Terminals with a single tab bar and the Asks tray](docs/asks-terminals.png)](docs/asks-terminals.png) | [![Classic with a separate tab bar and bordered panes](docs/asks-classic.png)](docs/asks-classic.png) |
 
 | Layout | Built on | What you get | Pick it when |
 |---|---|---|---|
