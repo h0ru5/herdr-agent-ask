@@ -23,7 +23,9 @@ dialog, a message for a plain-text question. Each answer is appended to a decisi
 file per space under `~/.config/herdr-app/decisions/`, so you (or an agent you point at it)
 can read what was decided instead of asking again.
 
-**Version:** 0.4.0 (see `CHANGELOG.md`). Herdr desktop app only; the TUI plugin is planned (see `docs/PRD.md`).
+**Works with:** Claude Code, Codex and OpenCode. A space can mix them.
+
+**Version:** 0.5.0 (see `CHANGELOG.md`). Herdr desktop app only; the TUI plugin is planned (see `docs/PRD.md`).
 
 ## What you get
 
@@ -46,15 +48,28 @@ the line of context. No model is involved for Claude Code.
 
 **Codex works too.** A Codex turn that ends by asking you something becomes a card the same
 way (its screen is read with Codex's own prompt marks), and answers reach it as messages. A
-space can mix Claude Code and Codex; each terminal is read in the format of what runs in it.
+space can mix Claude Code, Codex and OpenCode; each terminal is read in the format of what
+runs in it.
 Codex's own approval dialogs are not yet verified as cards.
+
+**OpenCode works too.** OpenCode's server lists what each session waits on, so nothing is read
+off the screen and no key is pressed: question dialogs, also with several questions or several
+answers per question, and permission requests, also those of sub-agents, are cards answered
+through `opencode api`. A question in prose stays a card until you write in that session, even
+when a sub-agent's result starts another turn in between. Agents on this computer only for now.
+
+**Grilling rounds.** A round of the `grilling` skill (`❓ **Q1** - …`, then `➡️` and the
+recommended answer) is read without a model: one entry per question with its full text and the
+recommended answer to click. Questions you leave open are named in the message, so the agent
+asks them again.
+
 
 **Which model reads plain-text questions.** The classifier runs through a CLI you already
 have: the Claude Code CLI when it is installed, else the Codex CLI (`codex exec`, newest copy
-on the machine). With neither, dialogs still work but plain-text questions are not detected,
-and a card in the panel says that only Claude Code and Codex are supported for now, with the
+on the machine), else OpenCode (`opencode api`). With none, dialogs still work but plain-text questions are not detected,
+and a card in the panel says that only Claude Code, Codex and OpenCode are supported for now, with the
 issue tracker to ask for more; Dismiss keeps it away, and it goes by itself once a CLI is there. `classifier` in
-`asks.json` forces one (`"claude"` or `"codex"`).
+`asks.json` forces one (`"claude"`, `"codex"` or `"opencode"`).
 
 **Several questions in one dialog.** Claude Code can ask several questions in one
 `AskUserQuestion` (a tab bar over them). Its status report names only the first, so the card
@@ -105,18 +120,27 @@ Nothing is ever answered without you clicking it.
 the layout at `herdr.dev/layouts/sachin-philip/herdr-agent-ask`. It copies the layouts and the
 mods, merges `keys.json`, and switches to the layout. `ctrl-shift-l` switches back.
 
-There are two layouts, one for each layout Herdr ships:
+### Layouts
 
-- `asks` is Herdr's main layout (0.1.19 on: sidebar, and tab, header and program as one sheet)
-  with Asks added: the button in the tab row, the count on each space in the sidebar.
-- `asks-terminals` is Herdr's Terminals layout (one bar, then only terminals) with an Asks
-  button in the bar and the panel opening beside the terminals.
+There are three layouts. Pick the one that matches how you use Herdr:
 
-Both use the same mods, state, settings and `cmd-shift-a`, so you can switch between them freely.
+| Layout | Built on | What you get | Pick it when |
+|---|---|---|---|
+| `asks` | Herdr's main layout (0.1.19 on: sidebar, and tab, header and program as one sheet) | The Asks button in the tab row beside Files and Changes, the count of waiting asks on each space in the sidebar, the panel inside the sheet | You use Herdr's default look. This is the one the gallery installs. |
+| `asks-terminals` | Herdr's Terminals layout (one bar, then only terminals) | An Asks button in the bar, with `+N` for other spaces, and the panel opening beside the terminals | You want as much room for terminals as possible. |
+| `asks-classic` | Herdr's earlier look (a separate tab bar, bordered panes) | The layout shipped up to 0.3.8, unchanged | You prefer the earlier look. It is kept as it is and not developed further. |
+
+All three use the same mods, state, settings and `cmd-shift-a`, so you can keep several and
+switch between them freely (`cmd-shift-l`).
+
+Updating from 0.3.8 or earlier: a layout you already have keeps its look. The shipped `asks`
+is the new look now, so take `asks-classic` if you want to stay on the earlier one.
 
 **Keeping your own layout:**
 
-Needs the Herdr desktop app (0.1.19 or later) and Node 18+.
+Needs the Herdr desktop app (0.1.19 or later) and Node 18+. For OpenCode agents, OpenCode 2
+(tested with 2.6.7), with `opencode` on the PATH that Herdr sees: the cards come from
+`opencode api`.
 
 ```sh
 git clone https://github.com/sachin-philip/herdr-agent-ask
@@ -129,11 +153,19 @@ as `asks` with the panel and button added, binds `cmd-shift-a` under `layout:ask
 the main layout, on Terminals and on layouts of Herdr's earlier look: it sees which tab bar and
 spaces list the layout has and swaps in the matching ones, and gives Terminals the side panel
 it lacks. `cmd-shift-l` switches back; `node herdr-agent-ask/install.mjs --uninstall` removes
-everything. To keep a second layout, name the source and the copy:
-`node herdr-agent-ask/install.mjs --layout terminals --as asks-terminals`.
+everything. To keep more than one layout, name the source and the copy, once for each:
+
+```sh
+node herdr-agent-ask/install.mjs --layout main --as asks
+node herdr-agent-ask/install.mjs --layout terminals --as asks-terminals
+node herdr-agent-ask/install.mjs --layout asks-classic --as asks-classic
+```
+
+Herdr no longer ships a layout of the earlier look, so the last line takes `asks-classic` from
+this repo.
 
 The repo is laid out the way the [Herdr gallery](https://herdr.dev/gallery/) expects a layout
-(`layouts/asks.json` and `layouts/asks-terminals.json`, `mods/`, `RECIPE.md`, `preview.png`, a
+(`layouts/asks.json`, `layouts/asks-terminals.json` and `layouts/asks-classic.json`, `mods/`, `RECIPE.md`, `preview.png`, a
 `keys.json` snippet at the root). Each is the shipped layout with the tab
 bar (and, in `asks`, the spaces list) pointed at the clones and the panel added, which is also exactly what the
 installer does to a clone of yours.
@@ -151,7 +183,7 @@ the engine cannot parse. That sends the agent's last message to Anthropic throug
 own Claude Code login, a few seconds and well under a cent per call. Without the Claude Code
 CLI the same message goes to OpenAI through `codex exec` and the person's Codex login
 instead, and each call counts against their Codex usage limit (around 17k tokens, since
-Codex loads its own instructions). `trailing_questions: false` keeps it to dialogs only;
+Codex loads its own instructions). With OpenCode it goes to the provider of `opencode_model`. `trailing_questions: false` keeps it to dialogs only;
 `classify: "off"` never calls a model.
 
 ## Configure
@@ -166,6 +198,7 @@ Codex loads its own instructions). `trailing_questions: false` keeps it to dialo
   "classifier": "auto",
   "model": "haiku",
   "codex_model": "",
+  "opencode_model": "",
   "trailing_questions": true,
   "toast": false,
   "debug": false,
@@ -182,9 +215,9 @@ Codex loads its own instructions). `trailing_questions: false` keeps it to dialo
   up in `git status` and an agent that commits everything will commit it.
 - `classify`: `auto` (model only when the report and screen say nothing usable), `always`
   (also adds a context line for parsed asks), `off` (never call a model).
-- `classifier`: which CLI runs the model: `auto` (Claude Code if installed, else Codex),
-  `claude`, or `codex`. `model` is the Claude model (`haiku`); `codex_model` overrides Codex's
-  default model when set.
+- `classifier`: which CLI runs the model: `auto` (Claude Code if installed, else Codex, else
+  OpenCode), `claude`, `codex`, or `opencode`. `model` is the Claude model (`haiku`); `codex_model` overrides Codex's
+  default model when set; `opencode_model` (`provider/model`) overrides OpenCode's.
 - `trailing_questions`: check every finished turn for a plain-text question (needs the model).
 - `group_spaces_by_machine`: once another machine is added, the spaces list puts a header per
   machine over its spaces, as Herdr's own list does; `false` keeps one flat list with no

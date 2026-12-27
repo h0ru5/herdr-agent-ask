@@ -11,8 +11,9 @@ count.
 ![Asks](preview.png)
 
 This file is the brief: enough to build it from an empty folder. The files next to it are one
-build of it, shared as two layouts, one for each layout Herdr ships: `layouts/asks.json` is
-Herdr's main layout (0.1.19 on) and `layouts/asks-terminals.json` its Terminals layout, each
+build of it, shared as three layouts: `layouts/asks.json` is Herdr's main layout (0.1.19 on),
+`layouts/asks-terminals.json` its Terminals layout and `layouts/asks-classic.json` the earlier
+look (a separate tab bar, bordered panes), each
 with the tab bar (and in `asks` the spaces list) pointed at the clones and the panel added, so copying a layout
 and the mods and switching to it is all it takes. To keep a layout of your own instead,
 run `node install.mjs`, which clones the layout you are showing and makes the same three
@@ -52,7 +53,7 @@ changes to the clone. Before adding it, know that it runs `hc` to read and answe
 - Under the cards, a foldable `Answered N` list: one row (26 px or taller) per answered, stale
   or failed ask: a check (or x), the agent (one line, at most 90 px, in full on hover), `→ answer`
   or the note (`Resolved in terminal`, `Agent closed`), wrapping, the age. Clicking a row
-  focuses that agent.
+  opens that agent's terminal, like `Open terminal`.
 - A card for a message with several questions lists them as numbered rows under a one-line
   summary. Clicking a row unfolds the choices the agent gave for that question (its recommended
   one marked) and an `Other answer…` line; a pick turns the row's badge `t.accent` and shows
@@ -192,7 +193,7 @@ changes to the clone. Before adding it, know that it runs `hc` to read and answe
   context, raw, source (report|screen|model|…), confidence, enriched, delivery (keys|send),
   answer, chosen, answered_at, ended_at, error, note`.
 - `herdr` functions: `terminals`, `agents`, `spaces`, `focused`, `panes`, `layout`, `shared`,
-  `setShared`, `run` (`layout.show|hide|select`, `pane.focus`, `agent.focus`), `hc` (`read`,
+  `setShared`, `run` (`layout.show|hide|select`, `pane.focus`, `terminal.peek`), `hc` (`read`,
   `get`, `keys`, `send`), `exec` (`claude -p …`, `sh -c … >> decisions.md`), `notify`,
   `nextCommand`, `readTextFile`, `appHome`, `theme`, `settings`, `window`, `openOverlay` (the
   shipped tab menus).
@@ -218,9 +219,10 @@ changes to the clone. Before adding it, know that it runs `hc` to read and answe
   panes. No sidebar, so no per-space pill; other spaces show as `+N` on the chip.
 - Earlier look (a layout built on the shipped `tabs` and `spaces`, before 0.1.19): `main.js`
   draws that bar itself, the spaces block points at `spaces-asks`, and `{ "id": "asks",
-  "type": "block", "content": { "mod": "asks" } }` joins the `panel-body` stack. No layout of it
-  is shipped here any more; the installer still patches one. `keys.json`: `"layout:asks": {
-  "cmd-shift-a": "tabs-asks.toggle" }` (and the same under `layout:asks-terminals` and `global`). `install.mjs` (Node 18+, the Herdr app
+  "type": "block", "content": { "mod": "asks" } }` joins the `panel-body` stack. It is shipped
+  as `layouts/asks-classic.json` (the layout up to 0.3.8, unchanged), and the installer still
+  patches one. `keys.json`: `"layout:asks": {
+  "cmd-shift-a": "tabs-asks.toggle" }` (and the same under `layout:asks-terminals`, `layout:asks-classic` and `global`). `install.mjs` (Node 18+, the Herdr app
   open) makes the same changes to a clone of the shown layout, named `asks`, whichever of the three
   that layout is, carries that layout's keys along, and `--uninstall` reverses it.
 - Icons: `asks.svg`, `check.svg`, `x.svg`, `terminal.svg`, `send.svg` (Lucide-style, stroke
@@ -276,7 +278,9 @@ changes to the clone. Before adding it, know that it runs `hc` to read and answe
 - `shared()` is persisted and every mod re-renders on `setShared`, so `update()` compares JSON
   before writing and raw screen text is capped at 3000 characters per ask.
 - The `agents()` list has no sub-agents without panes; an ask from one is keyed by address but has
-  `pane: null`, and `Open terminal` uses `agent.focus` then.
+  `pane: null`. `Open terminal` looks the address up in `panes()` when clicked: `pane.focus` if
+  it has a pane now, else `terminal.peek`. `agent.focus` shows nothing without an agent block
+  in the layout.
 - `herdr-app shot` returns the last drawn frame; when the window is idle it does not prove a
   redraw.
 

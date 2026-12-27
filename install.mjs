@@ -3,9 +3,10 @@
 // the Asks panel and tab-bar button, and binds cmd-shift-a. Idempotent; --uninstall reverses it.
 // Works on Herdr's main layout (built on sheet-tabs and sheet-side, 0.1.19 on), on its Terminals
 // layout (terminals-bar, no sidebar and no panel: one is added) and on layouts of the earlier
-// look (tabs and spaces). To keep two, run it twice:
+// look (tabs and spaces). To keep more than one, run it once for each:
 //   node install.mjs --layout main --as asks
 //   node install.mjs --layout terminals --as asks-terminals
+//   node install.mjs --layout asks-classic --as asks-classic   (the earlier look, from this repo)
 //   node install.mjs [--layout <source>] [--as asks] [--no-switch] [--uninstall]
 import fs from "node:fs";
 import path from "node:path";
@@ -63,8 +64,12 @@ let source = opt("--layout", null);
 let layout = readJson(layoutFile, null);
 if (!layout) {
   source ??= shared.layout && shared.layout !== AS ? shared.layout : "main";
-  if (!fs.existsSync(path.join(HOME, "layouts", `${source}.json`))) { console.error(`No layout named ${source}.`); process.exit(1); }
-  try { run("layout.clone", { name: source, as: AS }); }
+  // A layout this repo ships and Herdr does not (asks-classic): take the file from here.
+  const shipped = path.join(here, "layouts", `${source}.json`);
+  const installed = fs.existsSync(path.join(HOME, "layouts", `${source}.json`));
+  if (!installed && !fs.existsSync(shipped)) { console.error(`No layout named ${source}.`); process.exit(1); }
+  if (!installed) { fs.mkdirSync(path.dirname(layoutFile), { recursive: true }); fs.copyFileSync(shipped, layoutFile); }
+  else try { run("layout.clone", { name: source, as: AS }); }
   catch (e) {
     // The window is closed: copy the file ourselves.
     const copy = readJson(path.join(HOME, "layouts", `${source}.json`), null);
@@ -73,7 +78,7 @@ if (!layout) {
   }
   layout = readJson(layoutFile, null);
   if (!layout) { console.error("Could not clone the layout."); process.exit(1); }
-  console.log(`Cloned layout ${source} as ${AS}`);
+  console.log(installed ? `Cloned layout ${source} as ${AS}` : `Copied this repo's layout ${source} as ${AS}`);
 } else source ??= layout.cloned_from?.name ?? "main";
 
 // 3. Patch: tab bar → tabs-asks (it draws either look); spaces list → the clone with a count
