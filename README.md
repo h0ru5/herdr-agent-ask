@@ -1,10 +1,32 @@
-# Asks for Herdr
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/asks-mark-dark.svg">
+    <img src="docs/asks-mark.svg" width="86" alt="">
+  </picture><br>
+  Asks for Herdr
+</h1>
 
-Asks collects questions, decisions and approval requests from **Claude Code**,
-**Codex** and **OpenCode** in one Herdr panel. Answer an agent in another tab
-or space without leaving your current terminal. You choose every reply.
+<p align="center">
+  One inbox for <strong>Claude Code</strong>, <strong>Codex</strong> and <strong>OpenCode</strong>.<br>
+  Answer questions and approve requests from other spaces without leaving your terminal.
+</p>
 
-[Install](#install) · [Watch the demo](#walkthrough) · [Compare layouts](#layouts) · [Configure](#configure) · [0.5.0 release notes](CHANGELOG.md)
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#walkthrough">Demo</a> ·
+  <a href="#layouts">Layouts</a> ·
+  <a href="#how-it-works">Supported agents</a> ·
+  <a href="#configure">Settings</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-8897ab"></a>
+  <a href="https://github.com/sachin-philip/herdr-agent-ask/tags"><img alt="Latest release tag" src="https://img.shields.io/github/v/tag/sachin-philip/herdr-agent-ask?label=release&amp;color=367bb8"></a>
+  <a href="https://github.com/sachin-philip/herdr-agent-ask/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/sachin-philip/herdr-agent-ask?style=social"></a>
+  <a href="https://github.com/sachin-philip/herdr-agent-ask/actions/workflows/test.yml"><img alt="Test status on main" src="https://img.shields.io/github/actions/workflow/status/sachin-philip/herdr-agent-ask/test.yml?branch=main&amp;label=CI"></a>
+  <a href="https://herdr.dev/layouts/sachin-philip/herdr-agent-ask"><img alt="Herdr layout" src="https://img.shields.io/badge/Herdr-layout-367bb8"></a>
+</p>
 
 ![Asks for Herdr. Many agents, one inbox. A Codex checkout question appears beside its terminal, alongside an OpenCode decision and a Claude Code approval from another space.](docs/preview-0.5.png)
 
