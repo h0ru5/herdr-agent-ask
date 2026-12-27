@@ -23,7 +23,9 @@ dialog, a message for a plain-text question. Each answer is appended to a decisi
 file per space under `~/.config/herdr-app/decisions/`, so you (or an agent you point at it)
 can read what was decided instead of asking again.
 
-**Version:** 0.3.6 (see `CHANGELOG.md`). Herdr desktop app only; the TUI plugin is planned (see `docs/PRD.md`).
+**Works with:** Claude Code, Codex and OpenCode. A space can mix them.
+
+**Version:** 0.3.8 (see `CHANGELOG.md`). Herdr desktop app only; the TUI plugin is planned (see `docs/PRD.md`).
 
 ## What you get
 
@@ -46,7 +48,8 @@ the line of context. No model is involved for Claude Code.
 
 **Codex works too.** A Codex turn that ends by asking you something becomes a card the same
 way (its screen is read with Codex's own prompt marks), and answers reach it as messages. A
-space can mix Claude Code and Codex; each terminal is read in the format of what runs in it.
+space can mix Claude Code, Codex and OpenCode; each terminal is read in the format of what
+runs in it.
 Codex's own approval dialogs are not yet verified as cards.
 
 **OpenCode works too.** OpenCode's server lists what each session waits on, so nothing is read
@@ -119,7 +122,9 @@ and the three mods, merges `keys.json`, and switches to the layout. `ctrl-shift-
 
 **Keeping your own layout:**
 
-Needs the Herdr desktop app (0.1.13 or later) and Node 18+.
+Needs the Herdr desktop app (0.1.13 or later) and Node 18+. For OpenCode agents, OpenCode 2
+(tested with 2.6.7), with `opencode` on the PATH that Herdr sees: the cards come from
+`opencode api`.
 
 ```sh
 git clone https://github.com/sachin-philip/herdr-agent-ask
