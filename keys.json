@@ -2,6 +2,12 @@
   "layout:asks": {
     "cmd-shift-a": "tabs-asks.toggle"
   },
+  "layout:asks-terminals": {
+    "cmd-shift-a": "tabs-asks.toggle"
+  },
+  "layout:asks-classic": {
+    "cmd-shift-a": "tabs-asks.toggle"
+  },
   "global": {
     "cmd-shift-a": "tabs-asks.toggle"
   }

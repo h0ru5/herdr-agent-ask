@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.5.0 · 2026-12-27
+
+- **Three layouts.** `asks` is now Herdr's main layout (0.1.19 on, where tab, header and
+  program are one sheet) with the Asks button in its tab row, the count of waiting asks on each
+  space in its sidebar (also on the folded rail), and the panel inside the sheet without a card
+  of its own, like Files and Changes. `asks-terminals` is new: Herdr's Terminals layout with an
+  Asks button in its bar and the panel opening beside the terminals. `asks-classic` is the
+  layout shipped up to 0.3.8 (separate tab bar and bordered panes), kept as it was and not
+  developed further. All three share the mods, the state, the settings and `cmd-shift-a`.
+- **Updating from 0.3.8 or earlier:** a layout you already have keeps its look. The shipped
+  `asks` is the new look now; take `asks-classic` to stay on the earlier one.
+- **One tab bar mod for every look.** `tabs-asks` draws the bar that fits the layout it is in,
+  so the engine and the `tabs-asks.toggle` / `tabs-asks.open` commands are the same everywhere.
+  The new sidebar is its own mod, `sheet-side-asks`.
+- **Installer.** `node install.mjs` patches the main layout, Terminals or an earlier-look
+  layout, and `--layout <name> --as <name>` keeps a second one; `--layout asks-classic` takes
+  the classic layout from this repo. It checks only the mods the layout uses.
+  `--uninstall --as <name>` removes that layout and keeps the shared mods while another Asks
+  layout is installed.
+- Needs the Herdr desktop app 0.1.19 or later (was 0.1.13), in every layout.
+
 ## 0.3.8 · 2026-12-27
 
 - **OpenCode.** Question dialogs, permission requests (sub-agents' too) and questions in prose

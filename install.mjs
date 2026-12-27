@@ -1,6 +1,12 @@
 #!/usr/bin/env node
 // Installs the Asks mods into the Herdr desktop app, clones the shown layout as `asks` with
 // the Asks panel and tab-bar button, and binds cmd-shift-a. Idempotent; --uninstall reverses it.
+// Works on Herdr's main layout (built on sheet-tabs and sheet-side, 0.1.19 on), on its Terminals
+// layout (terminals-bar, no sidebar and no panel: one is added) and on layouts of the earlier
+// look (tabs and spaces). To keep more than one, run it once for each:
+//   node install.mjs --layout main --as asks
+//   node install.mjs --layout terminals --as asks-terminals
+//   node install.mjs --layout asks-classic --as asks-classic   (the earlier look, from this repo)
 //   node install.mjs [--layout <source>] [--as asks] [--no-switch] [--uninstall]
 import fs from "node:fs";
 import path from "node:path";
@@ -10,7 +16,7 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const HOME = process.env.HERDR_APP_HOME || path.join(os.homedir(), ".config", "herdr-app");
-const MODS = ["asks", "tabs-asks", "spaces-asks"];
+const MODS = ["asks", "tabs-asks", "spaces-asks", "sheet-side-asks"];
 const args = process.argv.slice(2);
 const flag = (n) => args.includes(n);
 const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
@@ -36,11 +42,16 @@ if (flag("--uninstall")) {
   const back = existing?.cloned_from?.name ?? "main";
   if (shared.layout === AS) run("layout.switch", { name: back });
   if (existing) fs.rmSync(layoutFile);
-  for (const m of MODS) { const d = path.join(HOME, "mods", m); if (fs.existsSync(d) && ours(d)) fs.rmSync(d, { recursive: true }); }
+  // The mods are shared: they stay while another layout still has the Asks bar.
+  const users = fs.readdirSync(path.join(HOME, "layouts")).filter((f) => f.endsWith(".json"))
+    .filter((f) => find(readJson(path.join(HOME, "layouts", f), null), (n) => n.content?.mod === "tabs-asks")).map((f) => f.slice(0, -5));
+  if (!users.length) for (const m of MODS) { const d = path.join(HOME, "mods", m); if (fs.existsSync(d) && ours(d)) fs.rmSync(d, { recursive: true }); }
   const keys = readJson(keysFile, {});
   delete keys[`layout:${AS}`];
   writeJson(keysFile, keys);
-  console.log(`Removed the ${AS} layout, the Asks mods and their keys. Shown layout: ${back}.`);
+  console.log(users.length
+    ? `Removed the ${AS} layout and its keys. Kept the Asks mods: ${users.join(", ")} still ${users.length > 1 ? "use" : "uses"} them. Shown layout: ${back}.`
+    : `Removed the ${AS} layout, the Asks mods and their keys. Shown layout: ${back}.`);
   process.exit(0);
 }
 
@@ -58,8 +69,12 @@ let source = opt("--layout", null);
 let layout = readJson(layoutFile, null);
 if (!layout) {
   source ??= shared.layout && shared.layout !== AS ? shared.layout : "main";
-  if (!fs.existsSync(path.join(HOME, "layouts", `${source}.json`))) { console.error(`No layout named ${source}.`); process.exit(1); }
-  try { run("layout.clone", { name: source, as: AS }); }
+  // A layout this repo ships and Herdr does not (asks-classic): take the file from here.
+  const shipped = path.join(here, "layouts", `${source}.json`);
+  const installed = fs.existsSync(path.join(HOME, "layouts", `${source}.json`));
+  if (!installed && !fs.existsSync(shipped)) { console.error(`No layout named ${source}.`); process.exit(1); }
+  if (!installed) { fs.mkdirSync(path.dirname(layoutFile), { recursive: true }); fs.copyFileSync(shipped, layoutFile); }
+  else try { run("layout.clone", { name: source, as: AS }); }
   catch (e) {
     // The window is closed: copy the file ourselves.
     const copy = readJson(path.join(HOME, "layouts", `${source}.json`), null);
@@ -68,27 +83,48 @@ if (!layout) {
   }
   layout = readJson(layoutFile, null);
   if (!layout) { console.error("Could not clone the layout."); process.exit(1); }
-  console.log(`Cloned layout ${source} as ${AS}`);
+  console.log(installed ? `Cloned layout ${source} as ${AS}` : `Copied this repo's layout ${source} as ${AS}`);
 } else source ??= layout.cloned_from?.name ?? "main";
 
-// 3. Patch: tab bar → tabs-asks; spaces list → spaces-asks (count pill per space);
-//    panel-body stack gets an asks block.
-const tabs = find(layout, (n) => n.content?.mod === "tabs" || n.content?.mod === "tabs-asks");
-if (!tabs) { console.error("This layout has no tab bar block (content.mod = tabs); Asks needs one for its button."); process.exit(1); }
+// 3. Patch: tab bar → tabs-asks (it draws either look); spaces list → the clone with a count
+//    pill per space (spaces-asks, or sheet-side-asks in the new look); panel-body stack gets
+//    an asks block, bare like its neighbours when they are.
+const modOf = (n) => n.content?.mod;
+const tabs = find(layout, (n) => ["tabs", "sheet-tabs", "terminals-bar", "tabs-asks"].includes(modOf(n)));
+if (!tabs) { console.error("This layout has no tab bar block (content.mod = tabs, sheet-tabs or terminals-bar); Asks needs one for its button."); process.exit(1); }
+const sheet = modOf(tabs) === "sheet-tabs" || Boolean(find(layout, (n) => n.id === "sheet"));
+const terminals = modOf(tabs) === "terminals-bar" || tabs.content.props?.look === "terminals";
 tabs.content.mod = "tabs-asks";
-const spacesBlock = find(layout, (n) => n.content?.mod === "spaces" || n.content?.mod === "spaces-asks");
-if (spacesBlock) spacesBlock.content.mod = "spaces-asks";
-else console.warn("This layout has no spaces list (content.mod = spaces); skipping the per-space count.");
+if (terminals) {
+  tabs.content.props = { ...tabs.content.props, look: "terminals" };
+  // Terminals has no side panel: put the terminals and a hidden one in a row.
+  if (!find(layout, (n) => n.id === "panel")) {
+    const at = layout.children.findIndex((c) => c.id === "main"), pane = layout.children[at]?.content?.pane ?? {};
+    if (at < 0) { console.error("This Terminals layout has no `main` block at its root; cannot add the panel."); process.exit(1); }
+    const card = { radius: pane.radius ?? 12, background: pane.background ?? "#17191c", border: pane.border?.color ?? "#24272b" };
+    layout.children[at] = { id: "work", type: "row", gap: layout.gap ?? 8, children: [layout.children[at], {
+      id: "panel", type: "column", hidden: true, size: { px: 368 }, min: 280, max: 900,
+      children: [{ id: "panel-body", type: "stack", active: "asks", children: [{ id: "asks", type: "block", content: { mod: "asks", props: { card } } }] }],
+    }] };
+  }
+}
+const spacesBlock = sheet
+  ? find(layout, (n) => ["sheet-side", "sheet-side-asks"].includes(modOf(n)) && n.content.props?.part === "spaces")
+  : find(layout, (n) => ["spaces", "spaces-asks"].includes(modOf(n)));
+const spacesMod = sheet ? "sheet-side-asks" : "spaces-asks";
+if (spacesBlock) spacesBlock.content.mod = spacesMod;
+else if (!terminals) console.warn("This layout has no spaces list; skipping the per-space count.");
 const body = find(layout, (n) => n.id === "panel-body" && n.type === "stack");
 const panel = find(layout, (n) => n.id === "panel");
 if (!body || !panel) { console.error("This layout has no right-hand panel stack (ids panel / panel-body); Asks needs one."); process.exit(1); }
-if (!body.children.some((c) => c.id === "asks")) body.children.push({ id: "asks", type: "block", content: { mod: "asks" } });
+const bare = body.children.some((c) => c.content?.props?.bare === true);
+if (!body.children.some((c) => c.id === "asks")) body.children.push({ id: "asks", type: "block", content: bare ? { mod: "asks", props: { bare: true } } : { mod: "asks" } });
 writeJson(layoutFile, layout);
-console.log(`Patched layouts/${AS}.json: tab bar uses tabs-asks${spacesBlock ? ", spaces list uses spaces-asks" : ""}, panel stack has asks (width ${panel.size?.px ?? "?"}px, max ${panel.max ?? "?"}px, same as Files)`);
+console.log(`Patched layouts/${AS}.json (${sheet ? "main look" : terminals ? "Terminals" : "earlier look"}): tab bar uses tabs-asks${spacesBlock ? `, spaces list uses ${spacesMod}` : ""}, panel stack has asks (width ${panel.size?.px ?? "?"}px, max ${panel.max ?? "?"}px, same as Files)`);
 
 // 4. Keys: our section, carrying the source layout's keys along (e.g. herdr-marks' cmd-shift-m).
 const keys = readJson(keysFile, {});
-fs.copyFileSync(keysFile, `${keysFile}.before-asks-${new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14)}`);
+if (fs.existsSync(keysFile)) fs.copyFileSync(keysFile, `${keysFile}.before-asks-${new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14)}`);
 const section = { ...(keys[`layout:${source}`] ?? {}), ...(keys[`layout:${AS}`] ?? {}) };
 const taken = Object.entries(keys.global ?? {}).concat(Object.entries(section)).find(([k, v]) => k === KEY && v !== ACTION);
 if (taken) console.warn(`Not binding ${KEY}: it already runs ${taken[1]}. Add "${KEY}": "${ACTION}" under "layout:${AS}" yourself.`);
@@ -99,7 +135,7 @@ console.log(`Keys: layout:${AS} → ${JSON.stringify(section)}`);
 
 // 5. Check the mods, then show the layout.
 let bad = false;
-for (const m of MODS) {
+for (const m of MODS.filter((m) => m === "asks" || m === "tabs-asks" || (spacesBlock && m === spacesMod))) {
   const out = app("check", path.join(HOME, "mods", m));
   const ok = !/error/i.test(out) || /"errors":\s*\[\]/.test(out);
   console.log(`check ${m}: ${ok ? "ok" : out.trim()}`);

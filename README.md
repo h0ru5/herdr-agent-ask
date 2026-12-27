@@ -1,236 +1,213 @@
-# Asks: every question your agents ask, in one Herdr panel
+# Asks for Herdr
 
-![Asks panel](https://raw.githubusercontent.com/sachin-philip/herdr-agent-ask/8d6e2ec/preview.png)
+Asks collects questions, decisions and approval requests from **Claude Code**,
+**Codex** and **OpenCode** in one Herdr panel. Answer an agent in another tab
+or space without leaving your current terminal. You choose every reply.
 
-Every question your agents ask in a space, in one side panel. Run several agents and the
-questions pile up in different terminals: one stops at a permission dialog, one offers a menu
-of options, one simply ends its turn with a paragraph that asks you something. All of them
-appear in the panel as cards the moment they happen, plain-text questions included, so you
-see what every agent is waiting on and keep track of the space as a whole without opening
-each terminal.
+[Install](#install) · [Watch the demo](#walkthrough) · [Compare layouts](#layouts) · [Configure](#configure) · [0.5.0 release notes](CHANGELOG.md)
 
-![Walkthrough: agents in other tabs and spaces ask, and are answered from the Asks panel](demo.gif)
-
-You are working with one agent in one space. An agent in a background tab stops
-with a plain-text question, then agents in two other spaces stop too, one with a command to
-approve and one with a decision. Each shows up as a card in the same panel, the tab bar and
-the space list count them, and one click sends the answer into that agent's terminal. You
-answer all three without leaving the terminal you are in, and when you look in on them later
-they have carried on.
-
-Answer on the card and the answer goes straight into that agent's terminal: a key press for a
-dialog, a message for a plain-text question. Each answer is appended to a decisions log, one
-file per space under `~/.config/herdr-app/decisions/`, so you (or an agent you point at it)
-can read what was decided instead of asking again.
-
-**Works with:** Claude Code, Codex and OpenCode. A space can mix them.
-
-**Version:** 0.3.8 (see `CHANGELOG.md`). Herdr desktop app only; the TUI plugin is planned (see `docs/PRD.md`).
-
-## What you get
-
-- An **Asks** button in the tab bar beside Files and Changes, with a count of questions waiting in
-  the shown space (and `+N` when other spaces have some).
-- The **Asks panel** on the right, same width rules as Files, hidden until you open it.
-  Click the button or press `cmd-shift-a`. One panel per space; `All` shows every space.
-- **Cards** with the agent, the kind (`APPROVAL`, `DECISION`, `QUESTION`, `UNCLEAR`), the
-  question, the options verbatim with the agent's recommendation marked, an `Other answer`
-  box, `Open terminal` and `Dismiss`.
-- An **Answered** list under the cards, with `Clear` to empty it, and a line per answer in
-  the decisions log (`~/.config/herdr-app/decisions/<space>.md`).
-
-## How it works
-
-Herdr already knows when an agent is blocked. Claude Code goes further and reports what it
-is asking in its status (`kind: question` with the options, or `kind: permission` with the
-tool and target). The panel reads that report, then reads the screen for the option numbers and
-the line of context. No model is involved for Claude Code.
-
-**Codex works too.** A Codex turn that ends by asking you something becomes a card the same
-way (its screen is read with Codex's own prompt marks), and answers reach it as messages. A
-space can mix Claude Code, Codex and OpenCode; each terminal is read in the format of what
-runs in it.
-Codex's own approval dialogs are not yet verified as cards.
-
-**OpenCode works too.** OpenCode's server lists what each session waits on, so nothing is read
-off the screen and no key is pressed: question dialogs, also with several questions or several
-answers per question, and permission requests, also those of sub-agents, are cards answered
-through `opencode api`. A question in prose stays a card until you write in that session, even
-when a sub-agent's result starts another turn in between. Agents on this computer only for now.
-
-**Grilling rounds.** A round of the `grilling` skill (`❓ **Q1** - …`, then `➡️` and the
-recommended answer) is read without a model: one entry per question with its full text and the
-recommended answer to click. Questions you leave open are named in the message, so the agent
-asks them again.
-
-
-**Which model reads plain-text questions.** The classifier runs through a CLI you already
-have: the Claude Code CLI when it is installed, else the Codex CLI (`codex exec`, newest copy
-on the machine), else OpenCode (`opencode api`). With none, dialogs still work but plain-text questions are not detected,
-and a card in the panel says that only Claude Code, Codex and OpenCode are supported for now, with the
-issue tracker to ask for more; Dismiss keeps it away, and it goes by itself once a CLI is there. `classifier` in
-`asks.json` forces one (`"claude"`, `"codex"` or `"opencode"`).
-
-**Several questions in one dialog.** Claude Code can ask several questions in one
-`AskUserQuestion` (a tab bar over them). Its status report names only the first, so the card
-shows "N questions in one dialog" with `Open terminal` and never presses a key for it: answer
-those in the terminal. (A step-by-step flow from the card is in PR #6.)
-
-**When an answer does not land.** Codex now and then drops a pasted message. The panel checks
-whether the message started a turn; if not, it presses Enter when the text is sitting in the
-input box, or sends it once more. A card that still gets no reaction turns red with `Retry`;
-it resolves itself when the agent moves on (`Picked up late`), when the agent is closed, or
-after ten minutes (`Not delivered`, in the Answered list).
-
-**When an agent stops on an error.** A turn that ends in an error the agent reports (no
-connection, the API down or overloaded) becomes a `STOPPED` card with the error as its text and
-one button, `Continue`, which sends `continue` to the agent as a message; `Other answer` sends
-your own words instead. The card goes when the agent works again, and a turn that fails again
-makes a new one. A logged-out agent (`Please run /login`) gets a `STOPPED` card without
-`Continue`, since nothing sent would get through: `Open terminal` and log in there. No model
-is involved. This needs an agent that reports the error in its status, as Claude Code does.
-
-**Finished turns count too.** When an agent ends a turn with plain-text questions instead
-of a dialog, the engine reads that last message and asks `claude -p` (Haiku) whether the agent is
-actually waiting on you. If so it becomes a `QUESTION` card; clicking an option or typing an
-answer sends it to the agent as a message. Rhetorical "let me know if…" endings are skipped.
-A message that asks several questions at once becomes one card that lists them. Click a
-question to unfold the choices the agent gave for it (or type your own); each pick is kept as a
-draft and `Send answers (2/3)` delivers them together as one numbered message. The questions
-themselves are never offered as clickable answers.
-
-**Spaces show a count too.** The spaces list in the sidebar gets a red pill with the number of
-asks waiting in each space, so a space you are not looking at still tells you it needs you.
-
-For agents that only report "blocked", the engine parses the numbered options on screen. If that
-fails it asks `claude -p` (Haiku, structured output) to classify the dialog, and only trusts
-the answer when every option it returns appears verbatim on screen. Otherwise the card is
-`UNCLEAR` and offers only `Open terminal`.
-
-Answers go through `hc`: the option's number key, then Enter if the dialog is still there.
-Typed answers use `hc send --force` into the dialog. Before anything is sent, the panel checks
-the agent still sits at the same dialog; if you answered it in the terminal meanwhile, the
-card closes as "Resolved in terminal".
-
-Nothing is ever answered without you clicking it.
+![Asks for Herdr. Many agents, one inbox. A Codex checkout question appears beside its terminal, alongside an OpenCode decision and a Claude Code approval from another space.](docs/preview-0.5.png)
 
 ## Install
 
-**As a layout** (the gallery way): ask your agent to read `~/.config/herdr-app/AGENTS.md` and add
-the layout at `herdr.dev/layouts/sachin-philip/herdr-agent-ask`. It copies `layouts/asks.json`
-and the three mods, merges `keys.json`, and switches to the layout. `ctrl-shift-l` switches back.
+Open **Herdr Desktop 0.1.19 or later**. Asks runs in the desktop app only.
+For OpenCode, use OpenCode 2 on the same computer and make sure Herdr can find
+`opencode` on its PATH.
 
-**Keeping your own layout:**
+**Model access and privacy.** Asks uses `hc` to read terminal output and send replies.
+By default, it can send an agent’s last message or an unrecognized dialog to a model
+through one of your installed CLIs. This uses your account and may count toward
+your usage limits. To disable model calls for detection, set `"classify": "off"`
+in [`~/.config/herdr-app/asks.json`](#configure).
 
-Needs the Herdr desktop app (0.1.13 or later) and Node 18+. For OpenCode agents, OpenCode 2
-(tested with 2.6.7), with `opencode` on the PATH that Herdr sees: the cards come from
-`opencode api`.
+### From the Herdr gallery
+
+For the default Sheet layout, paste this request into an agent running in Herdr.
+
+```text
+Read ~/.config/herdr-app/AGENTS.md and install this layout from the Herdr gallery.
+https://herdr.dev/layouts/sachin-philip/herdr-agent-ask
+Follow RECIPE.md, merge the shortcuts into keys.json and switch to the asks layout.
+```
+
+### From the terminal
+
+To add Asks to a copy of your current layout, use Node.js 18 or later with
+`herdr-app` on your PATH.
 
 ```sh
 git clone https://github.com/sachin-philip/herdr-agent-ask
-node herdr-agent-ask/install.mjs
+cd herdr-agent-ask
+node install.mjs
 ```
 
-The installer copies two mods into `~/.config/herdr-app/mods/`, clones your shown layout
-as `asks` with the panel and button added, binds `cmd-shift-a` under `layout:asks`, runs
-`herdr-app check` on both mods and switches to the new layout. `cmd-shift-l` switches back;
-`node herdr-agent-ask/install.mjs --uninstall` removes everything.
+The installer copies the mods, creates the `asks` layout, adds the shortcut if
+available, checks the mods and switches layouts. Your original layout stays available.
+Use `--no-switch` to keep it on screen.
 
-The repo is laid out the way the [Herdr gallery](https://herdr.dev/gallery/) expects a layout
-(`layouts/asks.json`, `mods/`, `RECIPE.md`, `preview.png`, a `keys.json` snippet at the
-root). The layout is Herdr's main layout with the tab bar and spaces list pointed at the two
-clones and the panel added, which is also exactly what the installer does to a clone of yours.
+## Walkthrough
 
-Or ask an agent in a Herdr terminal:
+1. Click **Asks** or press **⌘ Shift A**. A badge like **2 +1** means two requests in this space and one elsewhere.
+2. Select **All** to include other spaces. Use **Open terminal** if you need more context.
+3. Pick an option or type a reply with **Answer** or **Other answer**. **Dismiss** hides a card without answering it.
+4. Expand **Answered** to review your replies.
 
+In this staged demo, the inbox starts empty. While Codex tests checkout in
+Storefront, requests arrive from Mobile, Design System and Payments. You answer
+all three in the panel, then ask Codex to test on Slow 4G in the same terminal.
+
+[![Questions arrive from three other spaces while checkout tests run. The Checkout tab stays active as you reply and start a follow-up test.](demo.gif)](demo.gif)
+
+Asks also saves replies to `~/.config/herdr-app/decisions/{space}.md`.
+**Clear** empties the on-screen history for the selected scope and leaves the Markdown log intact.
+
+## Layouts
+
+All three layouts share the same inbox, settings and shortcut. Select a screenshot to enlarge it.
+
+| Sheet · `asks` | Terminals · `asks-terminals` | Classic · `asks-classic` |
+|---|---|---|
+| [![Sheet with per-space counts and the Asks tray beside two terminals](docs/asks.png)](docs/asks.png) | [![Terminals with a single tab bar and the Asks tray](docs/asks-terminals.png)](docs/asks-terminals.png) | [![Classic with a separate tab bar and bordered panes](docs/asks-classic.png)](docs/asks-classic.png) |
+| The gallery default. See waiting counts beside each space and open Asks alongside Files and Changes in the tab bar. | One bar above your terminals. Open the panel when you need it and hide it to reclaim the width. | The original separate tab bar and bordered panes, kept for users of 0.3.8 and earlier. |
+
+<details>
+<summary>Install multiple layouts, update or uninstall</summary>
+
+Run any of these commands from the cloned repository. Each copy gets its own name.
+Classic comes from this repository because Herdr no longer ships that layout.
+
+```sh
+node install.mjs --layout main --as asks
+node install.mjs --layout terminals --as asks-terminals
+node install.mjs --layout asks-classic --as asks-classic
 ```
-Read ~/.config/herdr-app/AGENTS.md, then add this layout: herdr.dev/layouts/sachin-philip/herdr-agent-ask
-Follow its RECIPE.md.
-```
 
-Tell the person before installing: the mods run `hc` (to read screens and press keys) and
-`claude -p` (Haiku) on each finished turn that contains a question mark, and on dialogs
-the engine cannot parse. That sends the agent's last message to Anthropic through the person's
-own Claude Code login, a few seconds and well under a cent per call. Without the Claude Code
-CLI the same message goes to OpenAI through `codex exec` and the person's Codex login
-instead, and each call counts against their Codex usage limit (around 17k tokens, since
-Codex loads its own instructions). With OpenCode it goes to the provider of `opencode_model`. `trailing_questions: false` keeps it to dialogs only;
-`classify: "off"` never calls a model.
+Use Herdr’s layout switcher to move between them, or select one directly with
+`herdr-app do layout.switch --name asks-terminals`.
+
+**Updating** an existing copy keeps its look. Pull the latest changes and rerun
+the installer with the same `--as` name. If your old `asks` layout uses Classic,
+install Sheet under a fresh name with `node install.mjs --layout main --as asks-sheet`.
+
+**Uninstalling** with `node install.mjs --uninstall` removes the default `asks`
+layout and its key section. For a named copy, add `--as <name>`. All copies share
+the Asks mods, so those are removed only with the last Asks layout.
+
+</details>
+
+## How it works
+
+You can mix agents in one space. Asks watches for new requests even when the panel is closed.
+
+| Agent | What you can answer | What to know |
+|---|---|---|
+| Claude Code | Permission prompts, choices and questions in plain text | Asks reads status reports and terminal output. For a dialog with several tabs, use **Open terminal** to answer each question. |
+| Codex | Questions at the end of a turn, including suggested answers | Replies go back as messages. Codex approval dialogs haven’t been verified as cards. |
+| OpenCode | Forms, questions in plain text and permission requests, including those from sub-agents | Asks uses `opencode api` for local sessions. Forms can have multiple questions and multiple selections. Tested with OpenCode 2.6.7. |
+
+**Several questions in one message** appear on one card. Expand each question,
+draft your answers and choose **Send answers**. The reply asks the agent to revisit
+anything you skipped. OpenCode forms require an answer to every question before submission.
+
+<details>
+<summary>How Asks detects questions and delivers answers</summary>
+
+For terminal dialogs, Asks checks the agent’s status report and reads the screen for
+numbered options. If it needs a model to interpret a dialog, it checks that the suggested
+options appear on screen. An **UNCLEAR** card directs you to the terminal.
+
+For a finished turn, Asks looks for a question and asks the configured classifier
+whether the agent needs a reply. This helps filter out rhetorical questions and
+offers like “let me know.” It recognizes structured `grilling` rounds directly,
+including the recommended answers.
+
+Before sending keys, Asks checks that the original dialog is still open. It sends
+the option number through `hc` and presses Enter if needed. If you already answered
+in the terminal, the card closes. OpenCode requests go through its API.
+
+When a pasted reply fails to start a turn, Asks checks for unsent input and retries
+delivery. If the card turns red, choose **Retry**. A late response can still mark
+the reply delivered. After ten minutes an unresolved failure moves to history as
+**Not delivered**.
+
+</details>
 
 ## Configure
 
-`~/.config/herdr-app/asks.json`, all optional:
+All settings are optional. Create or edit `~/.config/herdr-app/asks.json`.
+This example keeps dialog detection and disables model calls by Asks.
 
 ```json
 {
-  "label": "Asks",
-  "log": "~/.config/herdr-app/decisions/{space}.md",
-  "classify": "auto",
-  "classifier": "auto",
-  "model": "haiku",
-  "codex_model": "",
-  "opencode_model": "",
-  "trailing_questions": true,
-  "toast": false,
-  "debug": false,
-  "group_spaces_by_machine": true,
-  "show_machine_names": true
+  "classify": "off"
 }
 ```
 
-- `label`: the words on the tab-bar button and the panel header.
-- `log`: where answers are appended (`""` disables). `{space}` is the space's name and `{repo}`
-  the agent's folder name; `~/…` and absolute paths work, and a relative path is inside the
-  agent's folder. The default keeps the log out of your repos. `"docs/decisions.md"` puts it
-  in the agent's checkout instead, where the next agent there can read it, but it then shows
-  up in `git status` and an agent that commits everything will commit it.
-- `classify`: `auto` (model only when the report and screen say nothing usable), `always`
-  (also adds a context line for parsed asks), `off` (never call a model).
-- `classifier`: which CLI runs the model: `auto` (Claude Code if installed, else Codex, else
-  OpenCode), `claude`, `codex`, or `opencode`. `model` is the Claude model (`haiku`); `codex_model` overrides Codex's
-  default model when set; `opencode_model` (`provider/model`) overrides OpenCode's.
-- `trailing_questions`: check every finished turn for a plain-text question (needs the model).
-- `group_spaces_by_machine`: once another machine is added, the spaces list puts a header per
-  machine over its spaces, as Herdr's own list does; `false` keeps one flat list with no
-  headers, where a space on another machine ends its row with that machine's name, dim.
-- `show_machine_names`: `false` leaves that name off too, for a flat list that never mentions
-  machines. It changes nothing while the list is grouped.
+With classification enabled, Asks looks for Claude Code first, then Codex, then
+OpenCode. The classifier can differ from the agent that asked. For example, set
+`"classifier": "codex"` to send classification requests through Codex.
+Without a supported CLI, Asks can still handle recognized dialogs but cannot
+classify ordinary prose.
 
-The installer puts three mods in place: `asks` (the panel), `tabs-asks` (the tab bar with the
-button and the detection engine) and `spaces-asks` (the spaces list with the per-space count).
-The last two are clones of Herdr's shipped mods with a few lines added; the layout `asks` points
-at them.
-- `debug`: append one line per detection step to `~/.config/herdr-app/asks.log`.
-- `toast`: Herdr already toasts "needs you" for a blocked agent; `true` adds a second toast
-  with the question.
+<details>
+<summary>All settings and defaults</summary>
 
-Keys: `tabs-asks.toggle` shows or hides the panel, `tabs-asks.open` opens it,
-`tabs-asks.recheck` re-reads every agent's current turn (after a rule change or a miss),
-`asks.accept` answers the newest waiting ask in the shown space with the recommended option
-(not bound by default).
+| Setting | Default | Effect |
+|---|---|---|
+| `label` | `"Asks"` | Button and panel title. |
+| `classify` | `"auto"` | Classify likely questions in prose and unresolved dialogs. Use `"always"` to also classify parsed terminal dialogs or `"off"` to disable model calls. |
+| `classifier` | `"auto"` | Choose `"claude"`, `"codex"` or `"opencode"` explicitly. |
+| `model` | `"haiku"` | Claude model for classification. |
+| `codex_model` | `""` | Override the default Codex model. |
+| `opencode_model` | `""` | Override the OpenCode model with `"provider/model"`. |
+| `trailing_questions` | `true` | Set to `false` to skip questions in finished messages while keeping dialog detection. |
+| `log` | `"~/.config/herdr-app/decisions/{space}.md"` | Path for answers. Use `""` to turn off logging. |
+| `toast` | `false` | Add a notification with the question alongside Herdr’s own alert. |
+| `debug` | `false` | Log detection and delivery steps to `~/.config/herdr-app/asks.log`. |
+| `group_spaces_by_machine` | `true` | In Classic, group spaces under machine names. Set to `false` for a flat list. |
+| `show_machine_names` | `true` | Show machine names in Classic’s flat list. |
+
+Log paths accept `{space}` for the space name and `{repo}` for the agent’s folder name.
+A relative path such as `docs/decisions.md` writes inside the agent’s checkout,
+where the log may appear in Git.
+
+</details>
+
+## Troubleshooting
+
+- **No card for a question?** Check that your classifier CLI is available to Herdr and `trailing_questions` is enabled. Run `herdr-app do tabs-asks.recheck` to rescan current turns.
+- **An agent stopped with an error?** For agents that report errors, **STOPPED** cards offer **Continue** when retrying is possible. For a login error, select **Open terminal** and sign in.
+- **Shortcut taken?** Use the tab bar button or run `herdr-app do tabs-asks.open`. The installer preserves an existing binding.
+
+<details>
+<summary>Commands for custom shortcuts</summary>
+
+| Command | Action |
+|---|---|
+| `tabs-asks.toggle` | Show or hide the panel. Bound to `cmd-shift-a` by default. |
+| `tabs-asks.open` | Open the panel. |
+| `tabs-asks.recheck` | Check each agent’s current turn again. |
+| `asks.accept` | With the panel open, answer the newest eligible card in the selected scope. Uses the recommendation or the first option, including for approvals. Unbound by default. |
+
+</details>
 
 ## Develop
 
 ```sh
-node --import ./tests/register.mjs --test                 # parsers against real screens in tests/fixtures; runs on every PR
-sh scripts/check-mods.sh    # loads each mod in the Herdr app's checker (needs the app)
-python3 scripts/e2e.py      # live: a throwaway agent asks, the panel answers (needs the app, hc, logins)
-cp -R mods/asks/. ~/.config/herdr-app/mods/asks/      # the app reloads on save
+npm test
+npm run check
 ```
 
-Three layers: `npm test` covers the pure parts (`mods/tabs-asks/parse.js`: the Claude Code
-and Codex screen parsers, the status-report parser, the classifier's normaliser) against
-screens captured from real agents, and checks that the two `state.js` copies are identical.
-`scripts/check-mods.sh` catches a mod that fails to load or render. `scripts/e2e.py` is the
-release check: it starts a Claude Code agent, a Codex agent, or both in the shown space, has
-them ask a plain-text question, answers from the panel and reports delivered or not; it costs
-the agents a couple of short turns, so it stays a local step. Add a new screen format by
-capturing `hc read <t> --json --lines 100` into `tests/fixtures/` and asserting on it.
+The tests cover parsing, classification, OpenCode, state and delivery using fixtures
+and stubs. The second command loads each mod in Herdr’s checker and requires
+`herdr-app` on your PATH.
 
-`mods/asks/state.js` and `mods/tabs-asks/state.js` must stay identical; mods import only
-their own folder. Detection lives in `tabs-asks` because the tab bar is always shown, so
-questions are found before the panel is ever opened.
+For a live check, open Asks and run `python3 scripts/e2e.py`. It starts temporary
+agents in the current space and uses your signed-in Claude Code and Codex accounts.
+See [the harness](scripts/e2e.py) for individual cases.
 
-## License
+Detection runs in `tabs-asks` and the panel lives in `asks`. The two sidebar mods
+are `sheet-side-asks` and `spaces-asks`. Mods can only import from their own
+folder, so keep both copies of `state.js` and `opencode.js` identical.
 
-MIT.
+[Layout recipe](RECIPE.md) · [Design decisions](docs/decisions.md) · [Roadmap](docs/PRD.md) · [MIT license](LICENSE)

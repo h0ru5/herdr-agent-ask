@@ -11,9 +11,11 @@ count.
 ![Asks](preview.png)
 
 This file is the brief: enough to build it from an empty folder. The files next to it are one
-build of it, shared as a layout: `layouts/asks.json` is Herdr's main layout with the
-tab bar and spaces list pointed at the two clones and the panel added, so copying the layout
-and the three mods and switching to it is all it takes. To keep a layout of your own instead,
+build of it, shared as three layouts: `layouts/asks.json` is Herdr's main layout (0.1.19 on),
+`layouts/asks-terminals.json` its Terminals layout and `layouts/asks-classic.json` the earlier
+look (a separate tab bar, bordered panes), each
+with the tab bar (and in `asks` the spaces list) pointed at the clones and the panel added, so copying a layout
+and the mods and switching to it is all it takes. To keep a layout of your own instead,
 run `node install.mjs`, which clones the layout you are showing and makes the same three
 changes to the clone. Before adding it, know that it runs `hc` to read and answer terminals,
 `claude -p` for plain-text questions, and a shell to append to the decisions log.
@@ -170,7 +172,7 @@ changes to the clone. Before adding it, know that it runs `hc` to read and answe
   tests steer it through `globalThis.__herdr` (exec/hc handlers, terminals, an in-memory shared
   store), which is how `tests/classifier.test.mjs` runs the engine's backend choice and `tick`
   without the app.
-- `scripts/check-mods.sh` loads the three mods in `herdr-app check`; `scripts/e2e.py` runs the
+- `scripts/check-mods.sh` loads the four mods in `herdr-app check`; `scripts/e2e.py` runs the
   live matrix (Claude alone, Codex alone, both) against the open window.
 - `mods/spaces-asks/main.js`: Herdr's shipped `spaces` mod (0.1.13) with `waiting(spaceId)` over
   `shared("asks.state")` and a count pill in `row` and `compact`; `grouped` skips the machine
@@ -195,13 +197,34 @@ changes to the clone. Before adding it, know that it runs `hc` to read and answe
   `get`, `keys`, `send`), `exec` (`claude -p …`, `sh -c … >> decisions.md`), `notify`,
   `nextCommand`, `readTextFile`, `appHome`, `theme`, `settings`, `window`, `openOverlay` (the
   shipped tab menus).
-- Layout `layouts/asks.json`: Herdr's shipped `main` (0.1.14) with the tab-bar block's
-  `content.mod` set to `tabs-asks`, the spaces block's to `spaces-asks`, and `{ "id": "asks",
-  "type": "block", "content": { "mod": "asks" } }` added to the `panel-body` stack (sidebar 268 px,
-  panel 368 px, min 280, max 900, hidden). `keys.json`: `"layout:asks": { "cmd-shift-a":
-  "tabs-asks.toggle" }` (and the same under `global`). `install.mjs` (Node 18+, the Herdr app
-  open) makes the same three changes to a clone of the shown layout, named `asks`, carries that
-  layout's keys along, and `--uninstall` reverses it.
+- New look (Herdr 0.1.19 on, a layout with a `sheet` node). `mods/tabs-asks/main.js` hands
+  drawing to `SheetBar` in `sheet.js` when `layout()` has that node; the engine, the commands
+  and the per-space panel memory stay in `main.js`, so `tabs-asks.toggle` and `asks.accept`
+  work in both looks. `sheet.js` is the shipped `sheet-tabs` (0.1.21) as a plain class (made in
+  `init`, since its scroll handle must be) with the lines marked `asks:`: `asks` among the
+  enabled panels, its width counted before labels collapse to icons, and the button with its
+  pill left of Files; the hidden-tabs popup stays the shipped `sheet-tabs`. `sidebar.js` is
+  the shipped helper, unchanged. `mods/sheet-side-asks` is the shipped `sheet-side` (0.1.21)
+  with `waiting`/`pill` in `spaces.js` (`row`, and `compact` for the folded rail); only the
+  layout's spaces block points at it. The panel takes `props: { bare: true }` like Files and
+  Changes there: no card, a 32 px header. `layouts/asks.json` is the shipped `main` (0.1.21)
+  with those three changes.
+- Terminals (`layouts/asks-terminals.json`, the shipped `terminals` 0.1.21). The bar block is
+  `{ "mod": "tabs-asks", "props": { "look": "terminals" } }`; on that prop `main.js` hands
+  drawing to `TerminalsBar` in `terminals.js`, the shipped `terminals-bar` as a plain class
+  with an Asks chip (icon, label, count, `+N` for other spaces) left of the palette button.
+  Terminals has no side panel, so the layout wraps `main` in a row `work` with a hidden column
+  `panel` (368 px, min 280, max 900) holding the `panel-body` stack with the one `asks` block;
+  that block gets `props: { card: { radius, background, border } }` so the card matches the
+  panes. No sidebar, so no per-space pill; other spaces show as `+N` on the chip.
+- Earlier look (a layout built on the shipped `tabs` and `spaces`, before 0.1.19): `main.js`
+  draws that bar itself, the spaces block points at `spaces-asks`, and `{ "id": "asks",
+  "type": "block", "content": { "mod": "asks" } }` joins the `panel-body` stack. It is shipped
+  as `layouts/asks-classic.json` (the layout up to 0.3.8, unchanged), and the installer still
+  patches one. `keys.json`: `"layout:asks": {
+  "cmd-shift-a": "tabs-asks.toggle" }` (and the same under `layout:asks-terminals`, `layout:asks-classic` and `global`). `install.mjs` (Node 18+, the Herdr app
+  open) makes the same changes to a clone of the shown layout, named `asks`, whichever of the three
+  that layout is, carries that layout's keys along, and `--uninstall` reverses it.
 - Icons: `asks.svg`, `check.svg`, `x.svg`, `terminal.svg`, `send.svg` (Lucide-style, stroke
   `currentColor`, drawn with `svg()` so they take the text colour).
 
