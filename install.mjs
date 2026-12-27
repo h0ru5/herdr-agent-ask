@@ -42,11 +42,16 @@ if (flag("--uninstall")) {
   const back = existing?.cloned_from?.name ?? "main";
   if (shared.layout === AS) run("layout.switch", { name: back });
   if (existing) fs.rmSync(layoutFile);
-  for (const m of MODS) { const d = path.join(HOME, "mods", m); if (fs.existsSync(d) && ours(d)) fs.rmSync(d, { recursive: true }); }
+  // The mods are shared: they stay while another layout still has the Asks bar.
+  const users = fs.readdirSync(path.join(HOME, "layouts")).filter((f) => f.endsWith(".json"))
+    .filter((f) => find(readJson(path.join(HOME, "layouts", f), null), (n) => n.content?.mod === "tabs-asks")).map((f) => f.slice(0, -5));
+  if (!users.length) for (const m of MODS) { const d = path.join(HOME, "mods", m); if (fs.existsSync(d) && ours(d)) fs.rmSync(d, { recursive: true }); }
   const keys = readJson(keysFile, {});
   delete keys[`layout:${AS}`];
   writeJson(keysFile, keys);
-  console.log(`Removed the ${AS} layout, the Asks mods and their keys. Shown layout: ${back}.`);
+  console.log(users.length
+    ? `Removed the ${AS} layout and its keys. Kept the Asks mods: ${users.join(", ")} still ${users.length > 1 ? "use" : "uses"} them. Shown layout: ${back}.`
+    : `Removed the ${AS} layout, the Asks mods and their keys. Shown layout: ${back}.`);
   process.exit(0);
 }
 

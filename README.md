@@ -90,9 +90,8 @@ the installer with the same `--as` name. If your old `asks` layout uses Classic,
 install Sheet under a fresh name with `node install.mjs --layout main --as asks-sheet`.
 
 **Uninstalling** with `node install.mjs --uninstall` removes the default `asks`
-layout, its key section and the shared Asks mods. For a named copy, add
-`--as <name>`. All copies depend on the same mods, so keep them installed
-while you still use any Asks layout.
+layout and its key section. For a named copy, add `--as <name>`. All copies share
+the Asks mods, so those are removed only with the last Asks layout.
 
 </details>
 

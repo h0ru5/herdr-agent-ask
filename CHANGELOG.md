@@ -17,6 +17,8 @@
 - **Installer.** `node install.mjs` patches the main layout, Terminals or an earlier-look
   layout, and `--layout <name> --as <name>` keeps a second one; `--layout asks-classic` takes
   the classic layout from this repo. It checks only the mods the layout uses.
+  `--uninstall --as <name>` removes that layout and keeps the shared mods while another Asks
+  layout is installed.
 - Needs the Herdr desktop app 0.1.19 or later (was 0.1.13), in every layout.
 
 ## 0.3.8 · 2026-12-27
