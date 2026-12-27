@@ -52,10 +52,11 @@ Use `--no-switch` to keep it on screen.
 3. Pick an option or type a reply with **Answer** or **Other answer**. **Dismiss** hides a card without answering it.
 4. Expand **Answered** to review your replies.
 
-In this staged demo, you stay in Checkout while you pick a network for Codex,
-choose a search ranking for OpenCode and approve Claude Code’s tests in Payments.
+In this staged demo, the inbox starts empty. While Codex tests checkout in
+Storefront, requests arrive from Mobile, Design System and Payments. You answer
+all three in the panel, then ask Codex to test on Slow 4G in the same terminal.
 
-[![Select All, answer three agents across two spaces, then review the replies in Answered.](demo.gif)](demo.gif)
+[![Questions arrive from three other spaces while checkout tests run. The Checkout tab stays active as you reply and start a follow-up test.](demo.gif)](demo.gif)
 
 Asks also saves replies to `~/.config/herdr-app/decisions/{space}.md`.
 **Clear** empties the on-screen history for the selected scope and leaves the Markdown log intact.
