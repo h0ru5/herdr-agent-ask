@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Watch Asks in Herdr from the homepage, replay the interactive walkthrough and answer demo cards directly on mobile.
+
 ## 0.5.0 · 2026-12-27
 
 - **Three layouts.** `asks` is now Herdr's main layout (0.1.19 on, where tab, header and
