@@ -58,7 +58,11 @@ code, pre { font-family: var(--mono); }
 
 /* nav */
 .nav { position: relative; z-index: 3; display: flex; align-items: center; gap: 22px; padding: 18px 0; font: 600 13.5px var(--body); letter-spacing: .08em; text-transform: uppercase; flex-wrap: wrap; }
-.nav .sp { flex: 1; }
+.nav .links { display: flex; align-items: center; gap: inherit; margin-left: auto; }
+.nav .version { margin-left: -12px; padding: 3px 7px; border: 1px solid var(--edge); border-radius: 4px; font: 500 12px var(--mono); letter-spacing: 0; text-transform: none; }
+.nav .github { display: inline-flex; align-items: center; gap: 7px; }
+.stars { color: var(--ink); font: 500 13px var(--mono); letter-spacing: 0; }
+.stars::before { content: "★"; margin-right: 4px; color: var(--one); }
 .nav a { text-decoration: none; color: var(--muted); }
 .nav a:hover { color: var(--ink); }
 .theme { background: transparent; color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--edge); padding: 7px 12px; font: 600 12.5px var(--body); letter-spacing: .08em; text-transform: uppercase; }
@@ -66,16 +70,22 @@ code, pre { font-family: var(--mono); }
 .nav .brand { color: var(--ink); display: flex; align-items: center; gap: 9px; }
 
 /* hero */
-.hero { position: relative; min-height: 640px; }
+.hero { position: relative; }
+.hero-main { display: grid; grid-template-columns: 55% 45%; align-items: center; padding: clamp(32px, 5vw, 72px) 0; position: relative; }
+.herd-art { display: grid; justify-items: center; align-content: center; }
+.ram-space { width: 100%; aspect-ratio: 1; max-width: 470px; }
+#toggle { color: var(--muted); font: 500 13px var(--mono); background: transparent; padding: 10px 14px; border: 0; }
+#toggle::before { content: "↻"; margin-right: 7px; font-size: 16px; }
+#toggle:hover { color: var(--ink); }
 #herd { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.hero .copy { position: relative; z-index: 2; padding: 56px 0 72px; max-width: 620px; pointer-events: none; }
+.hero .copy { position: relative; z-index: 2; min-width: 0; pointer-events: none; }
 .hero .copy > * { pointer-events: auto; }
 .state { font: 500 13.5px var(--mono); color: var(--muted); display: flex; align-items: center; gap: 10px; min-height: 22px; }
 .state i { width: 8px; height: 8px; border-radius: 50%; background: var(--claude); display: inline-block; transition: background .5s; }
 .state.calm i { background: var(--one); }
-h1 { font: 900 clamp(68px, 12.5vw, 168px)/0.85 var(--display); text-transform: uppercase; letter-spacing: -0.01em; margin: 14px 0 22px; }
+h1 { font: 900 min(9.2vw, 108px)/0.94 var(--display); text-transform: uppercase; letter-spacing: -0.01em; margin: 14px 0 22px; }
 h1 em { font-style: normal; color: var(--one); }
-.sub { font-size: 20px; color: var(--soft); max-width: 44ch; }
+.sub { font-size: 20px; color: var(--soft); max-width: 39ch; text-wrap: pretty; }
 .cta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 28px; align-items: center; }
 .go { display: inline-block; background: var(--one); color: var(--on-one); font: 600 14.5px var(--body); text-transform: uppercase; letter-spacing: .08em; padding: 14px 22px; text-decoration: none; border: 0; }
 .go.alt { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--edge); }
@@ -83,6 +93,18 @@ h1 em { font-style: normal; color: var(--one); }
 .works { margin-top: 22px; font-size: 14.5px; color: var(--muted); }
 .works b { font-weight: 600; }
 .works .c1 { color: var(--claude); } .works .c2 { color: var(--codex); } .works .c3 { color: var(--open); }
+
+.watch { display: inline-flex; align-items: center; gap: 10px; }
+.watch svg { fill: currentColor; }
+.recording { padding: 0; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); color: var(--ink); width: min(96vw, 1200px, 125dvh); max-width: none; }
+.recording::backdrop { background: rgb(2 5 10 / .82); }
+body:has(.recording[open]) { overflow: hidden; }
+.recording header { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px 6px 18px; }
+.recording h2 { font: 600 16px var(--body); text-transform: none; }
+.recording button { background: transparent; border: 0; color: var(--soft); width: 42px; height: 42px; font-size: 26px; }
+.recording a { display: block; color: var(--soft); font-size: 14px; }
+.recording img { width: 100%; height: auto; background: #0d1117; }
+.recording p { padding: 12px 18px; font-size: 14px; color: var(--soft); }
 
 /* ticker */
 .ticker { border-block: 1px solid var(--line); overflow: hidden; white-space: nowrap; font: 500 13.5px var(--mono); color: var(--muted); padding: 11px 0; }
@@ -161,7 +183,18 @@ footer { margin-top: 96px; border-top: 2px solid var(--ink); padding: 18px 0 48p
 footer a { text-decoration: none; } footer a:hover { color: var(--ink); }
 
 @media (max-width: 760px) {
-  .hero .copy { padding-top: 300px; }
+  .hero-main { grid-template-columns: 1fr; gap: 12px; padding: 8px 0 36px; }
+  .herd-art { grid-row: 1; }
+  .ram-space { width: min(50vw, 24svh, 210px); }
+  #toggle { padding: 6px 12px; font-size: 12px; }
+  .hero .copy { text-align: center; }
+  .hero .state, .hero .cta { justify-content: center; }
+  h1 { font-size: min(15vw, 90px); margin: 10px 0 16px; }
+  .sub { font-size: 17px; margin-inline: auto; }
+  .hero .cta { margin-top: 18px; gap: 8px; }
+  .hero .go { font-size: clamp(11px, 3.2vw, 14px); padding: 14px 12px; letter-spacing: .04em; }
+  .hero .works { font-size: 13px; margin-top: 14px; }
+  .in { padding-inline: 16px; }
   .find { grid-template-columns: minmax(0, 1fr); gap: 6px; } .wire { display: none; } .raw { font-size: 11.5px; } .ask { transform: translateY(10px); }
   .tall { height: auto; } .stick { position: static; min-height: 0; padding: 56px 0 0; }
   .head { grid-template-columns: 52px minmax(0, 1fr); } .head .n { font-size: 36px; }
@@ -182,10 +215,28 @@ footer a { text-decoration: none; } footer a:hover { color: var(--ink); }
 @keyframes back { from { stroke-dashoffset: 0; } to { stroke-dashoffset: .2; } }
 .raw .reply { color: var(--one); font-weight: 600; }
 .find.done .raw { border-color: var(--one); }
-.try { font: 500 13px var(--mono); color: var(--muted); margin-top: 12px; opacity: 0; transition: opacity .5s; }
+.walkthrough-actions { display: flex; align-items: center; gap: 12px; margin-top: 10px; min-height: 36px; }
+#replay { flex: none; margin-left: auto; padding: 7px 10px; border: 1px solid var(--edge); background: transparent; color: var(--ink); font: 500 13px var(--mono); border-radius: 6px; }
+#replay:hover { border-color: var(--one); }
+#replay:disabled { opacity: .6; cursor: default; }
+.try { font: 500 13px var(--mono); color: var(--muted); opacity: 0; transition: opacity .5s; }
 .try.on { opacity: 1; }
 html { scroll-behavior: smooth; } [id] { scroll-margin-top: 16px; }
 a.brand { text-decoration: none; }
+
+@media (max-width: 900px) {
+  .nav { gap: 10px; padding: 12px 0 4px; }
+  .nav .version { margin-left: 0; }
+  .nav .theme { margin-left: auto; }
+  .nav .links { order: 1; width: 100%; justify-content: space-between; font-size: clamp(10px, 2.8vw, 13px); letter-spacing: .035em; gap: 4px; }
+  .nav .links a { padding-block: 6px; }
+  .stars { font-size: 11px; }
+}
+@media (max-width: 360px) {
+  .nav .brand { font-size: 12px; gap: 5px; }
+  .nav .github { gap: 3px; }
+  .state { font-size: 12px; }
+}
 
 /* layout viewer */
 .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -227,7 +278,7 @@ footer { margin-top: 56px !important; }
 @media (max-width: 760px) {
   .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .end { grid-template-columns: minmax(0, 1fr); } .end svg { max-width: 180px; }
-  .nav { gap: 14px; font-size: 12px; }
+  .tabs button { padding: 10px 12px; font-size: 12px; }
   .tabs button code { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .find.done .wire path { animation: none; } .stage img, .end svg { transition: none; } }
@@ -239,16 +290,46 @@ footer { margin-top: 56px !important; }
 <header class="hero" id="hero">
   <canvas id="herd" aria-hidden="true"></canvas>
   <div class="in">
-    <nav class="nav" aria-label="Main"><a class="brand" href="#hero"><svg width="26" height="26" aria-hidden="true"><use href="#ram"/></svg>Asks for Herdr</a><span class="sp"></span><a href="#how">How it works</a><a href="#layouts">Layouts</a><a href="#install">Install</a><a href="#faq">FAQ</a><a href="https://github.com/sachin-philip/herdr-agent-ask" target="_blank" rel="noopener">GitHub</a><button class="theme" id="theme" aria-label="Switch between day and night">Day</button></nav>
-    <div class="copy">
-      <p class="state" id="state"><i></i><span id="state-text">61 questions loose in 9 terminals</span></p>
-      <h1>Many agents.<br><em>One</em> inbox.</h1>
-      <p class="sub">Your coding agents stop and ask things, each in its own terminal. Asks herds every question into one side panel in Herdr, and sends your answer back.</p>
-      <div class="cta"><a class="go" href="#install">Install</a><button class="go alt" id="toggle">Scatter them</button></div>
-      <p class="works">Works with <b class="c1">Claude Code</b>, <b class="c2">Codex</b> and <b class="c3">OpenCode</b>. Move your pointer through the herd.</p>
+    <nav class="nav" aria-label="Main">
+      <a class="brand" href="#hero"><svg width="26" height="26" aria-hidden="true"><use href="#ram"/></svg>Asks for Herdr</a>
+      <a class="version" href="https://github.com/sachin-philip/herdr-agent-ask/tags" title="Latest release">v0.5.0</a>
+      <div class="links">
+        <a href="#how">How it works</a><a href="#layouts">Layouts</a><a href="#install">Install</a><a href="#faq">FAQ</a>
+        <a class="github" href="https://github.com/sachin-philip/herdr-agent-ask" target="_blank" rel="noopener">GitHub <span class="stars" hidden></span></a>
+      </div>
+      <button class="theme" id="theme" aria-label="Switch between day and night">Day</button>
+    </nav>
+    <div class="hero-main">
+      <div class="copy">
+        <p class="state" id="state"><i></i><span id="state-text">61 questions loose in 9 terminals</span></p>
+        <h1>Many agents.<br><em>One</em> inbox.</h1>
+        <p class="sub">Answer questions and approve requests from agents across all your Herdr spaces without leaving your terminal.</p>
+        <div class="cta">
+          <a class="go" href="#install">Install Asks</a>
+          <a class="go alt watch" href="https://raw.githubusercontent.com/sachin-philip/herdr-agent-ask/main/demo.gif" aria-haspopup="dialog">
+            <svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1L11 7 1 13Z"/></svg>Watch it in Herdr
+          </a>
+        </div>
+        <p class="works">Works with <b class="c1">Claude Code</b>, <b class="c2">Codex</b> and <b class="c3">OpenCode</b>.</p>
+      </div>
+      <div class="herd-art">
+        <div class="ram-space" aria-hidden="true"></div>
+        <button id="toggle" type="button" hidden>Scatter them</button>
+      </div>
     </div>
   </div>
 </header>
+
+<dialog class="recording" aria-labelledby="recording-title">
+  <header>
+    <h2 id="recording-title">Asks in Herdr</h2>
+    <form method="dialog"><button aria-label="Close demo">×</button></form>
+  </header>
+  <a target="_blank" rel="noopener" aria-label="Open the recording at full size in a new tab">
+    <img width="2600" height="1768" alt="Questions arrive from Mobile, Design System and Payments. Each reply goes back while the Checkout terminal stays active.">
+  </a>
+  <p>Watch the Checkout tab stay open as you answer three other spaces. Select the demo to view it full size.</p>
+</dialog>
 
 <div class="ticker" aria-hidden="true"><div id="tick"><span>claude code · webhooks <b>needs approval</b></span><span>codex · mobile tests <b>asked a question</b></span><span>opencode · search <b>wants a decision</b></span><span>claude code · receipts <b>asked a question</b></span><span>codex · deep links <b>is waiting</b></span><span>opencode · tokens <b>needs approval</b></span><span>claude code · deploy <b>wants a decision</b></span><span>claude code · webhooks <b>needs approval</b></span><span>codex · mobile tests <b>asked a question</b></span><span>opencode · search <b>wants a decision</b></span><span>claude code · receipts <b>asked a question</b></span><span>codex · deep links <b>is waiting</b></span><span>opencode · tokens <b>needs approval</b></span><span>claude code · deploy <b>wants a decision</b></span></div></div>
 
@@ -285,7 +366,10 @@ footer { margin-top: 56px !important; }
         </div>
       </div>
       <div class="steps" id="steps"><span>1 · collect it from every terminal</span><span>2 · find the ask inside it</span><span>3 · make it a card you can answer</span><span>4 · send your answer back</span></div>
-      <p class="try" id="try">Try it: pick an answer on a card.</p>
+      <div class="walkthrough-actions">
+        <p class="try" role="status" id="try">Pick an answer on any card.</p>
+        <button id="replay" type="button" hidden>↻ Replay</button>
+      </div>
     </div>
   </div>
 </div>
@@ -393,6 +477,42 @@ const VAR = ["var(--claude)", "var(--codex)", "var(--open)"];
   label();
 })();
 
+// Keep the navigation usable if GitHub is unavailable or rate-limits a request.
+(() => {
+  const api = "https://api.github.com/repos/sachin-philip/herdr-agent-ask";
+  const stars = document.querySelector(".stars");
+  const release = document.querySelector(".version");
+  async function github(path) {
+    const response = await fetch(api + path);
+    if (!response.ok) throw new Error(response.statusText);
+    return response.json();
+  }
+  github("").then(repo => {
+    stars.textContent = repo.stargazers_count.toLocaleString();
+    stars.setAttribute("aria-label", stars.textContent + " stars");
+    stars.hidden = false;
+  }).catch(() => {});
+  github("/tags?per_page=1").then(([tag]) => {
+    if (tag) release.textContent = tag.name;
+  }).catch(() => {});
+})();
+
+(() => {
+  const watch = document.querySelector(".watch"), dialog = document.querySelector(".recording");
+  const image = dialog.querySelector("img");
+  dialog.querySelector("a").href = watch.href;
+  watch.addEventListener("click", event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || !dialog.showModal) return;
+    event.preventDefault();
+    image.src = watch.href;
+    dialog.showModal();
+  });
+  dialog.addEventListener("click", event => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener("close", () => image.removeAttribute("src"));
+})();
+
 /* ---------- 1. The herd: loose question marks gather into the ram ---------- */
 (() => {
   const cv = document.getElementById("herd"), hero = document.getElementById("hero"), g = cv.getContext("2d");
@@ -411,8 +531,9 @@ const VAR = ["var(--claude)", "var(--codex)", "var(--open)"];
   function size() {
     dpr = Math.min(devicePixelRatio || 1, 2); W = hero.clientWidth; H = hero.clientHeight;
     cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const narrow = W < 760, box = narrow ? Math.min(W - 80, 250) : Math.min(H - 150, W * 0.42, 520);
-    const left = narrow ? (W - box) / 2 : W - box - Math.max(24, (W - 1160) / 2 + 24), top = narrow ? 78 : (H - box) / 2 + 20;
+    const target = document.querySelector(".ram-space").getBoundingClientRect();
+    const canvas = cv.getBoundingClientRect();
+    const box = target.width, left = target.left - canvas.left, top = target.top - canvas.top;
     for (const p of parts) { p.tx = left + p.s[0] * box; p.ty = top + p.s[1] * box; }
   }
   function scatter() { for (const p of parts) { p.x = Math.random() * W; p.y = Math.random() * H; p.vx = (Math.random() - .5) * 2; p.vy = (Math.random() - .5) * 2; } }
@@ -443,14 +564,20 @@ const VAR = ["var(--claude)", "var(--codex)", "var(--open)"];
   }
   function drawStill() { g.clearRect(0, 0, W, H); g.fillStyle = INK; for (const p of parts) g.fillRect(p.tx - 1.2, p.ty - 1.2, 2.4, 2.4); }
 
+  toggle.hidden = still;
   size(); scatter(); label();
+  const resize = new ResizeObserver(() => {
+    size();
+    if (still) drawStill();
+  });
+  resize.observe(hero);
+  resize.observe(document.querySelector(".ram-space"));
   paint.push(() => { if (still) drawStill(); });
-  addEventListener("resize", () => { size(); if (still) drawStill(); });
-  if (still) { herded = true; label(); drawStill(); toggle.hidden = true; return; }
+  if (still) { herded = true; label(); drawStill(); return; }
   hero.addEventListener("pointermove", (e) => { const r = cv.getBoundingClientRect(); mouse = { x: e.clientX - r.left, y: e.clientY - r.top }; });
   hero.addEventListener("pointerleave", () => { mouse = null; });
-  toggle.addEventListener("click", () => setHerded(!herded));
-  setTimeout(() => setHerded(true), 1500);
+  const gather = setTimeout(() => setHerded(true), 1500);
+  toggle.addEventListener("click", () => { clearTimeout(gather); setHerded(!herded); });
   new IntersectionObserver(([e]) => { cancelAnimationFrame(raf); if (e.isIntersecting) raf = requestAnimationFrame(frame); }).observe(hero);
 })();
 
@@ -458,11 +585,15 @@ const VAR = ["var(--claude)", "var(--codex)", "var(--open)"];
 (() => {
   const tall = document.getElementById("how"), finds = document.getElementById("finds"), phase = document.getElementById("phase"), steps = [...document.getElementById("steps").children];
   const TEXT = ["Somewhere in three terminals, three agents are waiting", "Collected: every terminal, every space", "Found: the ask, even in plain text", "Ready: one card each, with the answers to pick from"];
-  let answered = 0, at = 0;
+  const replay = document.getElementById("replay");
+  const compact = matchMedia("(max-width: 760px)");
+  let answered = 0, at = 0, replaying = false;
   const DONE = () => answered >= 3 ? "Answered: all three agents are working again" : `Answered: ${answered} of 3 sent back to its terminal`;
   const tryEl = document.getElementById("try");
   function set(n) {
     at = n;
+    replay.hidden = n < 3 && !replaying;
+    for (const card of finds.querySelectorAll(".ask")) card.inert = n < 3;
     for (let k = 1; k <= 3; k++) finds.classList.toggle("s" + k, n >= k);
     steps.forEach((el, i) => el.classList.toggle("on", i < 3 ? n > i : n >= 3 && answered > 0));
     phase.textContent = n >= 3 && answered ? DONE() : TEXT[n];
@@ -472,18 +603,51 @@ const VAR = ["var(--claude)", "var(--codex)", "var(--open)"];
     const b = e.target.closest(".opt"), f = b && b.closest(".find");
     if (!f || f.classList.contains("done")) return;
     f.classList.add("done"); b.classList.add("picked"); answered++;
+    for (const option of f.querySelectorAll(".opt")) option.disabled = true;
     const num = b.querySelector("b").textContent, text = b.childNodes[1].textContent;
     f.querySelector(".reply").textContent = f.dataset.send === "text" ? "\n\n› " + text : "\n ↵ sent " + num;
     tryEl.textContent = answered >= 3 ? "That is the whole loop. No terminal was opened." : "Sent. The others are still waiting.";
     set(at);
   });
+  const prompt = tryEl.textContent;
+  replay.addEventListener("click", () => {
+    if (replaying) return;
+    answered = 0;
+    for (const row of finds.querySelectorAll(".find")) {
+      row.classList.remove("done");
+      row.querySelector(".reply").textContent = "";
+      for (const option of row.querySelectorAll(".opt")) {
+        option.classList.remove("picked");
+        option.disabled = false;
+      }
+    }
+    tryEl.textContent = prompt;
+    if (compact.matches || still) {
+      set(3);
+      finds.scrollIntoView({ block: "start" });
+      finds.querySelector(".opt").focus({ preventScroll: true });
+      return;
+    }
+    replaying = true;
+    replay.disabled = true;
+    set(0);
+    setTimeout(() => set(1), 450);
+    setTimeout(() => set(2), 1250);
+    setTimeout(() => {
+      replaying = false;
+      replay.disabled = false;
+      set(3);
+      finds.querySelector(".opt").focus({ preventScroll: true });
+    }, 2150);
+  });
   if (still) { set(3); return; }
-  let last = -1;
   function check() {
+    if (replaying) return;
     const r = tall.getBoundingClientRect(), span = r.height - innerHeight, p = span <= 0 ? 1 : Math.max(0, Math.min(1, -r.top / span));
-    const n = p > 0.66 ? 3 : p > 0.38 ? 2 : p > 0.1 ? 1 : 0;
-    if (n !== last) { last = n; set(n); }
+    const n = compact.matches || answered || p > 0.66 ? 3 : p > 0.38 ? 2 : p > 0.1 ? 1 : 0;
+    if (n !== at) set(n);
   }
+  set(0);
   addEventListener("scroll", check, { passive: true }); addEventListener("resize", check); check();
 })();
 
