@@ -126,7 +126,7 @@ You can mix agents in one space. Asks watches for new requests even when the pan
 | Claude Code | Permission prompts, choices and questions in plain text | Asks reads status reports and terminal output. For a dialog with several tabs, use **Open terminal** to answer each question. |
 | Codex | Questions at the end of a turn, including suggested answers | Replies go back as messages. Codex approval dialogs haven’t been verified as cards. |
 | OpenCode | Forms, questions in plain text and permission requests, including those from sub-agents | Asks uses `opencode api` for local sessions. Forms can have multiple questions and multiple selections. Tested with OpenCode 2.6.7. |
-| pi | Questions in plain text and `ask_user_question` dialogs | pi doesn’t mark the prompts you send, so the classifier also sees your own text. Replies go back as messages. |
+| pi | Questions in plain text and `ask_user_question` dialogs | pi doesn’t mark the prompts you send, so the classifier also sees your own text. Answers to plain-text questions go back as messages. |
 
 **Several questions in one message** appear on one card. Expand each question,
 draft your answers and choose **Send answers**. The reply asks the agent to revisit
@@ -173,7 +173,9 @@ Without a supported CLI, Asks can still handle recognized dialogs but cannot
 classify ordinary prose.
 
 pi can run the classifier too, but only when you set `"classifier": "pi"`. Asks then
-calls `pi -p` without tools or a saved session, using pi’s configured model.
+calls `pi -p` without tools or a saved session, using pi’s configured model. `pi` has to
+be on the `PATH` Herdr sees. A copy that npm put under a Node version manager such as
+fnm may be missing there.
 
 <details>
 <summary>All settings and defaults</summary>

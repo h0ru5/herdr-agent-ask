@@ -59,7 +59,7 @@ export function parseScreen(text) {
   // before the question line ("│ Which colour?"): the borders come off first.
   const lines = (text ?? "").replace(/\r/g, "").split("\n").map((l) => l.replace(/^\s*│\s?/, "").replace(/\s*│\s*$/, ""));
   // Only the dialog at the bottom: start after the last rule above the first option run.
-  let options = [], cursor = null, context = "", question = "";
+  let options = [], cursor = null, context = "", question = "", fullQuestion = "";
   for (let i = 0; i < lines.length; i++) {
     const m = OPTION.exec(lines[i]);
     if (!m) continue;
@@ -75,7 +75,12 @@ export function parseScreen(text) {
     for (let i = first - 1; i >= 0 && first - i < 12; i--) {
       const l = lines[i].trim();
       if (!l || RULE.test(l)) continue;
-      if (/\?\s*$/.test(l) && !question) { question = l; continue; }
+      if (/\?\s*$/.test(l) && !question) {
+        question = fullQuestion = l;
+        // fullQuestion: with the lines directly above it, for a question the screen wrapped.
+        for (let j = i - 1; j >= 0 && lines[j].trim() && !RULE.test(lines[j]); j--) fullQuestion = `${lines[j].trim()} ${fullQuestion}`;
+        continue;
+      }
       if (question) break;
     }
   }
@@ -86,7 +91,7 @@ export function parseScreen(text) {
     const l = lines[i];
     if (/^⏺\s+\S/.test(l) && !/^⏺\s+(User answered|Write\(|Read\(|Bash\(|Edit\()/.test(l)) { context = l.replace(/^⏺\s+/, "").trim(); break; }
   }
-  return { options, cursor, context, question };
+  return { options, cursor, context, question, fullQuestion };
 }
 
 // Claude Code says what it wants in its status report: no model needed.
@@ -151,20 +156,16 @@ export function parseCodexMessage(text) {
 // The idle screen ends with a full-width rule, the cwd, a token/model status line and any
 // extension badge lines. shortcut: sent prompts are indistinguishable from agent text, so
 // the whole tail goes to the classifier; upgrade if pi ever marks its prompts.
-const PI_STATUS = /\d+%[\s\S]*\/\d+[kKM]/;
+// The status line has the context use as "8.2%/128k", "0.0%/0" with no model logged in, or
+// "?/128k" right after a compaction; the line above it is always the cwd.
+const PI_STATUS = /(^|\s)(\d+\.\d%|\?)\/\d[\d.]*[kM]?(\s|$)/;
 const PI_TOOL_CMD = /^\s*\$\s+\S/;
 const PI_TOOL_DONE = /^\s*Took\s+[\d.]+m?s\s*$/;
 export function parsePiMessage(text) {
   const lines = (text ?? "").replace(/\r/g, "").split("\n");
-  // Bottom chrome: cut at the token/model status line, then drop the rule and cwd above it.
-  let end = lines.length;
-  for (let i = lines.length - 1; i >= 0; i--) if (PI_STATUS.test(lines[i])) { end = i; break; }
-  let cut = end;
-  for (let i = end - 1; i >= 0 && cut - i <= 3; i--) {
-    const l = lines[i];
-    if (!l.trim() || RULE.test(l) || /^\s*[~/][^\s]*$/.test(l)) { cut = i; continue; }
-    break;
-  }
+  // Bottom chrome: everything from the cwd line on (rules and blank lines go below).
+  const status = lines.findLastIndex((l) => PI_STATUS.test(l));
+  const cut = status < 0 ? lines.length : status - 1;
   const out = [];
   let inTool = false;
   for (let i = 0; i < cut; i++) {

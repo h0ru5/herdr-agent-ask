@@ -170,10 +170,9 @@ export class Engine {
             patch.options = parsed.options;
           }
           if (parsed.question && ask.kind === "APPROVAL") patch.question = `${parsed.question} ${ask.question}`.trim();
-          // A dialog whose report carries only a status label (pi's ask_user_question reports
-          // "Waiting for your answer", never the question text): the screen has the real question
-          // line above the options, so take it instead of the label.
-          if (parsed.question && ask.kind === "QUESTION" && parsed.question !== ask.question) patch.question = parsed.question;
+          // pi's ask_user_question reports only "Waiting for your answer", never the question: take
+          // it from the screen. Other agents' reports carry the full text, so theirs stays.
+          if (parsed.question && ask.kind === "QUESTION" && ask.app === "pi") patch.question = parsed.fullQuestion;
         } else if (parsed.options.length) {
           patch.options = parsed.options; patch.source = "screen"; patch.confidence = 0.7;
           patch.kind = parsed.options.some((o) => /^yes\b/i.test(o.label)) && parsed.options.some((o) => /^no\b/i.test(o.label)) ? "APPROVAL" : "DECISION";
@@ -453,9 +452,10 @@ export class Engine {
 
   // pi has no schema flag, so the prompt's "Return JSON only" does the work and the object is
   // lifted out of the reply text (pi pretty-prints it, so line-by-line parsing will not do).
+  // stdin is closed, or pi waits on it.
   async askPi(prompt) {
     const model = this.config?.pi_model ? ["--model", this.config.pi_model] : [];
-    const r = await exec("pi", ["-p", "--no-tools", "--no-session", ...model, prompt]);
+    const r = await exec("sh", ["-c", 'exec pi "$@" < /dev/null', "asks", "-p", "--no-tools", "--no-session", ...model, prompt]);
     if (r.code !== 0) { this.debug(`pi exit ${r.code}: ${one(r.stderr).slice(0, 200)} ${one(r.stdout).slice(0, 20)}`); return null; }
     const a = r.stdout.indexOf("{"), b = r.stdout.lastIndexOf("}");
     if (a >= 0 && b > a) { try { return JSON.parse(r.stdout.slice(a, b + 1)); } catch {} }

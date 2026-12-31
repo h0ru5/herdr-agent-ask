@@ -101,6 +101,20 @@ test("Pi: tool blocks are stripped from the message", () => {
   assert.doesNotMatch(r.message, /^Took /m, "the timing footer is tool noise");
 });
 
+test("Pi: every form of the footer is chrome", () => {
+  const want = parseLastMessage(fixture("pi-question"), "pi").message;
+  for (const [cwd, stats] of [
+    ["~/agent-workspace", "0.0%/0 (auto)      no-model"], // no model logged in
+    ["~/agent-workspace", "↑1.0k ↓48 ?/128k (auto)      some-model"], // right after a compaction
+    ["~/agent-workspace", "↑1.0k ↓48 $0.003 8.2%/1.0M      some-model"], // auto-compact off
+    ["~/my repo (feat/x) • a session name", "8.2%/128k (auto)      some-model"],
+  ]) {
+    const screen = fixture("pi-question").replace(/^~\/agent-workspace$/m, cwd).replace(/^↑.*$/m, () => stats);
+    assert.ok(screen.includes(`${cwd}\n${stats}`));
+    assert.equal(parseLastMessage(screen, "pi").message, want, `${cwd} | ${stats}`);
+  }
+});
+
 test("Pi: other parsers find nothing on a pi screen", () => {
   assert.equal(parseClaudeMessage(fixture("pi-question")).message, "", "Claude's parser needs its ❯ prompt marker");
   assert.equal(parseLastMessage(fixture("pi-question"), null).message, "", "without an app report no format matches");

@@ -34,3 +34,26 @@ test("a pi dialog card takes the question text from the screen, not the report's
   assert.equal(card.options[0].detail, "Recommended option for the new service's database.");
   assert.equal(card.source, "report", "still report-driven: no classifier ran");
 });
+
+// A blocked terminal with the given report and screen, enriched: the finished card.
+async function cardFor(status, screen) {
+  H.terminals = [{ address: "t1", state: "live", name: status.app, cwd: "/repo", turn: 1, labels: {}, status: { state: "blocked", ...status } }];
+  H.hc = async () => ({ code: 0, stdout: JSON.stringify({ text: screen }), stderr: "" });
+  Object.assign(new Engine(), { config: { toast: false } }).tick(cx);
+  await cx.last;
+  return readState().asks.find((a) => a.address === "t1");
+}
+const WRAPPED = [" Should the migration keep the old column for one release so that", " rollback stays possible, or drop it now?", "", "❯ 1. Keep it", "  2. Drop it"].join("\n");
+const FULL = "Should the migration keep the old column for one release so that rollback stays possible, or drop it now?";
+
+test("a Claude Code card keeps the report's question when the screen wraps it", async () => {
+  const card = await cardFor({ app: "claude-code", kind: "question", msg: `answer: ${FULL}` }, WRAPPED);
+  assert.equal(card.kind, "QUESTION");
+  assert.equal(card.question, FULL);
+  assert.deepEqual(card.options.map((o) => o.label), ["Keep it", "Drop it"]);
+});
+
+test("a pi dialog's wrapped question is joined back into one line", async () => {
+  const card = await cardFor({ app: "pi", kind: "question", msg: "Waiting for your answer" }, WRAPPED);
+  assert.equal(card.question, FULL);
+});
