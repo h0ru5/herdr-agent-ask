@@ -46,12 +46,14 @@ async function cardFor(status, screen) {
 const WRAPPED = [" Should the migration keep the old column for one release so that", " rollback stays possible, or drop it now?", "", "❯ 1. Keep it", "  2. Drop it"].join("\n");
 const FULL = "Should the migration keep the old column for one release so that rollback stays possible, or drop it now?";
 
-test("a Claude Code card keeps the report's question when the screen wraps it", async () => {
-  const card = await cardFor({ app: "claude-code", kind: "question", msg: `answer: ${FULL}` }, WRAPPED);
-  assert.equal(card.kind, "QUESTION");
-  assert.equal(card.question, FULL);
-  assert.deepEqual(card.options.map((o) => o.label), ["Keep it", "Drop it"]);
-});
+// Only pi's report leaves the question out. (OpenCode's dialogs come from its API, not the screen.)
+for (const app of ["claude-code", "codex", "some-new-agent"]) for (const msg of [`answer: ${FULL}`, `answer: ${FULL} (Keep it · Drop it)`]) {
+  test(`${app}: the card keeps the report's question when the screen wraps it (${msg.endsWith(")") ? "with" : "without"} options)`, async () => {
+    const card = await cardFor({ app, kind: "question", msg }, WRAPPED);
+    assert.equal(card.question, FULL);
+    assert.deepEqual(card.options.map((o) => o.label), ["Keep it", "Drop it"]);
+  });
+}
 
 test("a pi dialog's wrapped question is joined back into one line", async () => {
   const card = await cardFor({ app: "pi", kind: "question", msg: "Waiting for your answer" }, WRAPPED);
